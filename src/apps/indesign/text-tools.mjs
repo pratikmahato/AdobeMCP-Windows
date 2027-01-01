@@ -141,6 +141,7 @@ const addTable = {
       color: { ...paint('Text colour'), default: '#000000' },
       header_color: { ...paint('Header text colour'), default: '#000000' },
       header_fill: paintOrNone('Header background'),
+      lines: { type: 'string', enum: ['rows', 'grid', 'none'], default: 'rows', description: 'Thin lines between rows, a full black grid, or none' },
       cell_inset: mm('Space inside each cell', { minimum: 0, maximum: 50, default: 1.5 }),
       name: itemName,
     },

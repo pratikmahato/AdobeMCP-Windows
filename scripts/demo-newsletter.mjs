@@ -159,8 +159,8 @@ const columns = Object.freeze({ columns: 2, gutter: GAP, balance_columns: true }
 
 async function cover(c, fonts, { photo }) {
   const { text, box, picture, panel } = pen(c, 1);
-  const storyTop = 218;
-  const photoBottom = 177;
+  const storyTop = 217;
+  const photoBottom = 181;
   await picture(photo, -3, 46, PAGE.w + 6, photoBottom - 46, 'Cover photo');
   await box(-3, -3, PAGE.w + 6, 49, NAVY);
   await box(-3, 46, PAGE.w + 6, 1.6, GOLD);
@@ -172,7 +172,7 @@ async function cover(c, fonts, { photo }) {
   await text(COPY.lead.intro, M, y + 1, W, 'Intro');
   const side = { w: 58, x: PAGE.w - M - 58 };
   const h = TEXT_BOTTOM - storyTop;
-  await text(COPY.lead.body.join('\n'), M, storyTop, W - side.w - 7, 'Body', { h, size: 9.5, leading: 12.5, ...columns, name: 'Lead story' });
+  await text(COPY.lead.body.join('\n'), M, storyTop, W - side.w - 7, 'Body', { h, size: 9.7, leading: 13, ...columns, name: 'Lead story' });
   await box(side.x, storyTop, side.w, h, TINT);
   await text('In this issue', side.x + 5, storyTop + 5, side.w - 10, 'Section');
   let sy = storyTop + 12;
@@ -185,37 +185,37 @@ async function cover(c, fonts, { photo }) {
   }
 }
 
-async function science(c, { science: picturePath }) {
+async function science(c, fonts, { science: picturePath }) {
   const { text, box, picture, panel, section } = pen(c, 2);
   const s = COPY.science;
   let y = await section('Student life');
   y = await text(s.headline, M, y, W, 'Headline');
   y = await text(s.intro, M, y + 1, W, 'Intro');
-  const photoBottom = 138;
+  const photoBottom = 142;
   await picture(picturePath, M, y + 4, W, photoBottom - y - 4, 'Science picture');
   y = await text(s.caption, M, photoBottom + 2, W, 'Small');
-  await text(s.body.join('\n'), M, y + 4, W, 'Body', { h: 194 - y - 4, ...columns, name: 'Science story' });
-  y = await text(s.winnersTitle, M, 199, W, 'Subhead');
+  await text(s.body.join('\n'), M, y + 4, W, 'Body', { h: 199 - y - 4, ...columns, name: 'Science story' });
+  y = await text(s.winnersTitle, M, 203, W, 'Subhead');
   await c.must('id_add_table', {
-    page: 2, rows: s.winners, x: M, y: y + 1.5, w: W, column_widths: [1, 3, 2], size: 10, cell_inset: 1.5,
+    page: 2, rows: s.winners, x: M, y: y + 1.5, w: W, column_widths: [1, 3, 2], size: 10, cell_inset: 1.5, header_font: fonts.bold,
     header_fill: NAVY, header_color: WHITE, name: 'Winners',
   });
-  await panel(`${s.quote}\n${s.speaker}`, M, 244, W, 32, 'Headline', {
-    size: 19, leading: 23, color: WHITE, fill: NAVY, inset: 9, space_after: 1,
+  await panel(`${s.quote}\n${s.speaker}`, M, 243, W, 33, 'Headline', {
+    size: 17, leading: 21, color: WHITE, fill: NAVY, inset: 8, space_after: 1,
     runs: [{ match: s.speaker, paragraph_style: 'Small', size: 10, leading: 13, color: GOLD }],
   });
-  await box(M, 244, 2.5, 32, GOLD);
+  await box(M, 243, 2.5, 33, GOLD);
 }
 
-async function admissions(c, fonts, { photo }) {
+async function admissions(c, fonts, { books }) {
   const { text, picture, panel, section } = pen(c, 3);
   const n = COPY.nepali;
   let y = await section('Admissions');
   y = await text(n.headline, M, y, W, 'Nepali headline');
-  y = await text(n.intro, M, y, W, 'Nepali intro');
-  await text(n.body.join('\n'), M, y + 4, W, 'Nepali body', { h: 91 - y - 4, ...columns, name: 'Nepali story' });
-  await picture(photo, M, 95, W, 50, 'Admissions photo');
-  y = await text(n.tableTitle, M, 152, W, 'Headline', { size: 18, leading: 22 });
+  y = await text(n.intro, M, y + 2, W, 'Nepali intro');
+  await text(n.body.join('\n'), M, y + 4, W, 'Nepali body', { h: 75 - y - 4, ...columns, name: 'Nepali story' });
+  await picture(books, M, 79, W, 62, 'Books');
+  y = await text(n.tableTitle, M, 148, W, 'Headline', { size: 18, leading: 22 });
   const table = await c.must('id_add_table', {
     page: 3, rows: n.rows, x: M, y: y + 2, w: W, column_widths: [3, 3, 1.3, 2], column_align: ['left', 'left', 'right', 'right'],
     size: 10, font: fonts.nepali, header_font: fonts.nepaliBold, header_fill: NAVY, header_color: WHITE, cell_inset: 2, name: 'Fees',
@@ -223,20 +223,20 @@ async function admissions(c, fonts, { photo }) {
   await text(n.note, M, y + 2 + table.h + 2, W, 'Small');
   const stepW = (W - 2 * GAP) / 3;
   for (const [i, [number, title, line]] of n.steps.entries()) {
-    await panel(`${number}\n${title}\n${line}`, M + i * (stepW + GAP), 216, stepW, 32, 'Small', {
+    await panel(`${number}\n${title}\n${line}`, M + i * (stepW + GAP), 204, stepW, 33, 'Small', {
       fill: TINT, inset: 5, size: 9.5, leading: 12,
       runs: [{ match: number, paragraph_style: 'Headline', size: 20, leading: 22 }, { match: title, paragraph_style: 'Subhead' }],
     });
   }
   const question = 'Questions about admission?';
-  await panel(`${question}\nVisit the office from Sunday to Friday, 10 am to 4 pm, or write to info@example.com.`, M, 253, W, 23, 'Body', {
+  await panel(`${question}\nVisit the office from Sunday to Friday, 10 am to 4 pm, or write to info@example.com.`, M, 245, W, 31, 'Body', {
     color: WHITE, fill: NAVY, inset: 6, space_after: 0, runs: [{ match: question, paragraph_style: 'Subhead', color: WHITE }],
   });
 }
 
 async function events(c, { hills }) {
   const { text, box, picture, panel, section } = pen(c, 4);
-  const bandY = 240;
+  const bandY = 252;
   let y = await section('What’s on');
   y = await text('Dates to keep free', M, y, W, 'Headline') + 5;
   for (const [day, month, title, line] of COPY.events) {
@@ -266,7 +266,7 @@ async function main() {
     console.log(`Fonts: ${Object.values(fonts).join(', ')}`);
     await client.must('id_page_numbers', { position: 'center', font: fonts.sans, size: 9, color: GREY, bottom_offset: 8 });
     await cover(client, fonts, pictures);
-    await science(client, pictures);
+    await science(client, fonts, pictures);
     await admissions(client, fonts, pictures);
     await events(client, pictures);
     const file = (name) => join(out, name);

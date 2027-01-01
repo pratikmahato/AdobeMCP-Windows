@@ -250,6 +250,24 @@ function __styleCell(doc, cell, a, isHeader, fonts, paints) {
   if (font) text.appliedFont = font;
 }
 
+/* "rows": thin grey lines under each row; "none": no lines; "grid": InDesign's black grid.
+   Neighbours share an edge, so going from the last cell back sets each bottom line after the top below it. */
+function __tableLines(doc, table, lines) {
+  if (lines === 'grid') return;
+  var cells = table.cells;
+  for (var i = cells.length - 1; i >= 0; i--) {
+    var cell = cells[i];
+    cell.topEdgeStrokeWeight = 0;
+    cell.leftEdgeStrokeWeight = 0;
+    cell.rightEdgeStrokeWeight = 0;
+    cell.bottomEdgeStrokeWeight = lines === 'rows' ? 0.5 : 0;
+    if (lines === 'rows') {
+      cell.bottomEdgeStrokeColor = __swatch(doc, 'Black');
+      cell.bottomEdgeStrokeTint = 30;
+    }
+  }
+}
+
 function id_add_table(a) {
   var doc = __requireDoc();
   var page = __page(doc, a.page);
@@ -273,6 +291,7 @@ function id_add_table(a) {
         if (__has(a, 'column_align')) cell.texts[0].justification = __justification(a.column_align[k]);
       }
     }
+    __tableLines(doc, table, a.lines);
     __autoHeight(frame, {});
     __shapeIndic(frame.parentStory);
     var out = __itemInfo(frame);

@@ -81,7 +81,7 @@ const edge = (d) => Math.min(1, Math.max(0, d / 2 + 0.5));
 
 /* Science fair scene: a model volcano with lava and smoke on a table. */
 function volcanoPixel(w, h) {
-  const puffs = [[0.5, 0.2, 0.085], [0.56, 0.13, 0.075], [0.45, 0.11, 0.07], [0.51, 0.05, 0.08]];
+  const puffs = [[0.5, 0.23, 0.055], [0.545, 0.19, 0.055], [0.457, 0.18, 0.05], [0.505, 0.15, 0.055]];
   return (x, y) => {
     let c = mix([250, 226, 186], [253, 243, 222], y / h);
     for (const [px, py, r] of puffs) {
@@ -92,8 +92,10 @@ function volcanoPixel(w, h) {
     const half = w * (0.045 + 0.27 * t ** 1.35);
     const inside = y >= top ? edge(half - Math.abs(x - w / 2)) : 0;
     c = mix(c, x < w / 2 ? [104, 82, 88] : [82, 62, 72], inside);
-    const lavaEnd = 0.45 + 0.22 * Math.sin(x / (w * 0.016)) + 0.1 * Math.sin(x / (w * 0.041));
-    if (t < lavaEnd) c = mix(c, mix([255, 196, 60], [226, 74, 40], t / 0.7), inside * edge(Math.min(half * 0.72, w * 0.08) - Math.abs(x - w / 2)));
+    /* three streams, the middle one longest */
+    const off = Math.abs(x / w - 0.5);
+    const lavaEnd = 0.46 - 1.6 * off + 0.2 * Math.cos(off / 0.0085);
+    if (t < lavaEnd) c = mix(c, mix([255, 196, 60], [226, 74, 40], t / 0.7), inside * edge(Math.min(half * 0.72, w * 0.08) - off * w));
     return mix(c, mix([150, 100, 62], [118, 76, 46], (y - h * 0.84) / (h * 0.16)), edge(y - h * 0.84));
   };
 }
@@ -112,6 +114,26 @@ function hillsPixel(w, h) {
   };
 }
 
+/* A shelf of books in the newsletter's colours. */
+function booksPixel(w, h) {
+  const colours = [[24, 58, 110], [244, 190, 40], [196, 74, 58], [92, 140, 150], [236, 226, 204], [70, 96, 60], [120, 70, 90]];
+  const books = [];
+  for (let x = 0, i = 0; x < w; i++) {
+    const width = 34 + ((i * 37) % 41);
+    books.push({ x, width, top: h * (0.14 + ((i * 53) % 19) / 100), colour: colours[(i * 5 + (i % 3)) % colours.length] });
+    x += width + 3;
+  }
+  const floor = h * 0.9;
+  return (x, y) => {
+    if (y >= floor) return mix([150, 104, 66], [112, 74, 46], (y - floor) / (h - floor));
+    const book = books.findLast((b) => b.x <= x);
+    if (x >= book.x + book.width || y < book.top) return mix([58, 44, 38], [84, 62, 50], y / h);
+    const at = (x - book.x) / book.width;
+    const band = Math.abs(y - book.top - h * 0.09) < 5 || Math.abs(y - book.top - h * 0.13) < 2 || Math.abs(y - floor + h * 0.08) < 5;
+    return mix(band ? mix(book.colour, [255, 244, 214], 0.65) : book.colour, [0, 0, 0], 0.3 * Math.abs(at - 0.4) ** 1.5);
+  };
+}
+
 /** Extra pictures for the newsletter demo; returns their paths. */
 export function writeNewsletterAssets(dir) {
   mkdirSync(dir, { recursive: true });
@@ -119,7 +141,9 @@ export function writeNewsletterAssets(dir) {
   const hills = join(dir, 'hills-placeholder.png');
   writeFileSync(science, encodePng(1800, 960, volcanoPixel(1800, 960)));
   writeFileSync(hills, encodePng(2160, 600, hillsPixel(2160, 600)));
-  return { science, hills };
+  const books = join(dir, 'books-placeholder.png');
+  writeFileSync(books, encodePng(1800, 640, booksPixel(1800, 640)));
+  return { science, hills, books };
 }
 
 export function placeholderLogoSvg(label = 'BIC') {

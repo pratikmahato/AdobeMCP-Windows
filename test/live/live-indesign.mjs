@@ -103,7 +103,7 @@ async function items(c) {
   check('delete', gone.deleted === copy.id, gone);
   const table = await c.must('id_add_table', {
     rows: [['Program', 'Seats', 'Fee'], ['Science', '40', 'Rs 5,000'], [NEPALI, '60', 'Rs 4,000'], [NEPALI, '20', 'Rs 3,000']],
-    size: 11, column_align: ['left', 'right', 'right'],
+    size: 11, lines: 'rows', column_align: ['left', 'right', 'right'],
     page: 1, x: 15, y: 125, w: 180, column_widths: [3, 1, 1], header_fill: '#0B3D91', header_color: '#FFFFFF',
   });
   const wrong = await c.must('id_run_script', { code: `
