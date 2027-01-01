@@ -53,8 +53,6 @@ function __styleText(doc, text, a, found) {
   if (found.chars) text.applyCharacterStyle(found.chars);
   __applyType(doc, text, a, found.font);
   __applyParagraph(text, a);
-  /* Devanagari and other Indic scripts need the World-Ready composer to shape correctly. */
-  if (__INDIC_RE.test(String(text.contents))) text.composer = __WORLD_READY;
 }
 
 function __resolveRuns(doc, runs) {
@@ -80,14 +78,21 @@ function __applyRuns(doc, story, runs, found) {
   }
 }
 
-function __autoHeight(frame) {
-  frame.textFramePreferences.autoSizingReferencePoint = AutoSizingReferenceEnum.TOP_CENTER_POINT;
-  frame.textFramePreferences.autoSizingType = AutoSizingTypeEnum.HEIGHT_ONLY;
+/* Auto height ends at the last baseline; the bottom inset keeps descenders and lower vowel signs inside. */
+function __autoHeight(frame, a) {
+  var p = frame.textFramePreferences;
+  p.autoSizingReferencePoint = AutoSizingReferenceEnum.TOP_CENTER_POINT;
+  p.autoSizingType = AutoSizingTypeEnum.HEIGHT_ONLY;
+  if (frame.tables.length || !frame.parentStory.lines.length) return;
+  frame.parentStory.recompose(); /* the last line is only measurable once it is visible */
+  var side = __pt(__pick(a, 'inset', 0));
+  p.insetSpacing = [side, side, side + frame.parentStory.lines[-1].descent, side];
 }
 
 function __frameOptions(frame, a) {
   var p = frame.textFramePreferences;
   if (__has(a, 'columns')) p.textColumnCount = a.columns;
+  if (__has(a, 'balance_columns')) p.verticalBalanceColumns = a.balance_columns;
   if (__has(a, 'gutter')) p.textColumnGutter = __pt(a.gutter);
   if (__has(a, 'inset')) p.insetSpacing = [__pt(a.inset), __pt(a.inset), __pt(a.inset), __pt(a.inset)];
   if (__has(a, 'vertical_align')) {
@@ -102,7 +107,7 @@ function __flowToNewPages(doc, frame, a) {
   var last = frame;
   while (last.parentStory.overflows && frames.length <= __MAX_FLOW_PAGES) {
     var page = doc.pages.add(LocationOptions.AFTER, __parentPage(last));
-    var next = page.textFrames.add({ geometricBounds: __bounds(page, a.x, a.y, a.w, a.h), strokeWeight: 0 });
+    var next = page.textFrames.add({ geometricBounds: __bounds(page, a.x, a.y, a.w, a.h) });
     __frameOptions(next, a);
     last.nextTextFrame = next;
     last.parentStory.recompose();
@@ -121,16 +126,17 @@ function id_add_text(a) {
   if (!a.text && !__has(a, 'h')) __fail('An empty frame needs h.');
   if (a.flow && !__has(a, 'h')) __fail('flow needs h, the height of the frame on each page.');
   return __step('Add text', function () {
-    var frame = page.textFrames.add({ geometricBounds: __bounds(page, a.x, a.y, a.w, __pick(a, 'h', 10)), strokeWeight: 0 });
+    var frame = page.textFrames.add({ geometricBounds: __bounds(page, a.x, a.y, a.w, __pick(a, 'h', 10)) });
     if (a.name) frame.name = a.name;
     __frameOptions(frame, a);
     frame.contents = __normText(a.text);
     __styleText(doc, frame.parentStory.texts[0], a, found);
     __applyRuns(doc, frame.parentStory, a.runs, foundRuns);
     __paintItem(doc, frame, { fill: a.fill });
-    if (!__has(a, 'h')) __autoHeight(frame);
+    if (!__has(a, 'h')) __autoHeight(frame, a);
     frame.parentStory.recompose();
     var frames = a.flow ? __flowToNewPages(doc, frame, a) : [frame];
+    __shapeIndic(frame.parentStory);
     var out = __itemInfo(frame);
     if (frames.length > 1) {
       out.pages_added = frames.length - 1;
@@ -156,7 +162,7 @@ function id_set_text(a) {
     if (story.characters.length) __styleText(doc, story.texts[0], a, found);
     __applyRuns(doc, story, a.runs, foundRuns);
     __frameOptions(frame, a);
-    story.recompose();
+    __shapeIndic(story);
     var out = __itemInfo(frame);
     out.overset = story.overflows;
     return out;
@@ -172,7 +178,7 @@ function id_link_frames(a) {
   }
   return __step('Link frames', function () {
     for (var k = 1; k < frames.length; k++) frames[k - 1].nextTextFrame = frames[k];
-    frames[0].parentStory.recompose();
+    __shapeIndic(frames[0].parentStory);
     var ids = [];
     for (var n = 0; n < frames.length; n++) ids.push(frames[n].id);
     return { linked: ids, overset: frames[0].parentStory.overflows };
@@ -215,6 +221,7 @@ function __tableSize(a) {
   }
   if (a.header_rows >= a.rows.length) __fail('header_rows must be smaller than the number of rows.');
   if (__has(a, 'column_widths') && a.column_widths.length !== cols) __fail('column_widths needs ' + cols + ' values.');
+  if (__has(a, 'column_align') && a.column_align.length !== cols) __fail('column_align needs ' + cols + ' values.');
   return cols;
 }
 
@@ -241,7 +248,24 @@ function __styleCell(doc, cell, a, isHeader, fonts, paints) {
   text.fillColor = isHeader ? paints.headerText : paints.text;
   var font = isHeader ? (fonts.header || fonts.body) : fonts.body;
   if (font) text.appliedFont = font;
-  if (__INDIC_RE.test(String(cell.contents))) text.composer = __WORLD_READY;
+}
+
+/* "rows": thin grey lines under each row; "none": no lines; "grid": InDesign's black grid.
+   Neighbours share an edge, so going from the last cell back sets each bottom line after the top below it. */
+function __tableLines(doc, table, lines) {
+  if (lines === 'grid') return;
+  var cells = table.cells;
+  for (var i = cells.length - 1; i >= 0; i--) {
+    var cell = cells[i];
+    cell.topEdgeStrokeWeight = 0;
+    cell.leftEdgeStrokeWeight = 0;
+    cell.rightEdgeStrokeWeight = 0;
+    cell.bottomEdgeStrokeWeight = lines === 'rows' ? 0.5 : 0;
+    if (lines === 'rows') {
+      cell.bottomEdgeStrokeColor = __swatch(doc, 'Black');
+      cell.bottomEdgeStrokeTint = 30;
+    }
+  }
 }
 
 function id_add_table(a) {
@@ -255,7 +279,7 @@ function id_add_table(a) {
       headerFill: __has(a, 'header_fill') ? __paint(doc, a.header_fill) : null,
       headerText: __paint(doc, a.header_color), text: __paint(doc, a.color)
     };
-    var frame = page.textFrames.add({ geometricBounds: __bounds(page, a.x, a.y, a.w, 10), strokeWeight: 0 });
+    var frame = page.textFrames.add({ geometricBounds: __bounds(page, a.x, a.y, a.w, 10) });
     if (a.name) frame.name = a.name;
     var table = frame.insertionPoints[0].tables.add({ headerRowCount: a.header_rows, bodyRowCount: a.rows.length - a.header_rows, columnCount: cols });
     for (var c = 0; c < cols; c++) table.columns[c].width = __pt(widths[c]);
@@ -264,10 +288,12 @@ function id_add_table(a) {
         var cell = table.rows[r].cells[k];
         cell.contents = __normText(a.rows[r][k]);
         __styleCell(doc, cell, a, r < a.header_rows, fonts, paints);
+        if (__has(a, 'column_align')) cell.texts[0].justification = __justification(a.column_align[k]);
       }
     }
-    __autoHeight(frame);
-    frame.parentStory.recompose();
+    __tableLines(doc, table, a.lines);
+    __autoHeight(frame, {});
+    __shapeIndic(frame.parentStory);
     var out = __itemInfo(frame);
     out.rows = a.rows.length;
     out.columns = cols;

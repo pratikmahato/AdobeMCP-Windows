@@ -47,6 +47,7 @@
     "test:live:id": "node test/live/live-indesign.mjs",
     "build:qr-plugin": "node scripts/build-qr-plugin.mjs",
     "install:qr-panel": "node scripts/install-qr-panel.mjs",
-    "demo": "node scripts/demo-admission.mjs"
+    "demo": "node scripts/demo-admission.mjs",
+    "demo:id": "node scripts/demo-newsletter.mjs"
   }
 }

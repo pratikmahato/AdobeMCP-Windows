@@ -176,7 +176,8 @@ function __itemInfo(item) {
   info.x = box.x; info.y = box.y; info.w = box.w; info.h = box.h;
   if (item.rotationAngle) info.rotation = __round(-item.rotationAngle);
   info.fill = __swatchName(item, 'fillColor');
-  info.stroke = item.strokeWeight > 0 ? __swatchName(item, 'strokeColor') : null;
+  info.stroke = item.strokeWeight > 0 ? (__swatchName(item, 'strokeColor') || 'unnamed colour') : null;
+  if (info.stroke) info.stroke_width = __round(item.strokeWeight);
   if (item.locked) info.locked = true;
   if (info.type === 'TextFrame') __textInfo(info, item);
   else __imageInfo(info, item);
@@ -217,13 +218,33 @@ function __paint(doc, value) {
 
 function __paintItem(doc, item, a) {
   if (__has(a, 'fill')) item.fillColor = __paint(doc, a.fill);
-  if (__has(a, 'stroke')) {
+  /* "No stroke" is only ever set through the colour: InDesign answers strokeWeight = 0 on an item
+     without a stroke by giving it a 1 pt black one. */
+  if (a.stroke === 'none' || a.stroke_width === 0) {
+    item.strokeColor = __paint(doc, 'none');
+  } else if (__has(a, 'stroke')) {
+    var width = __pick(a, 'stroke_width', item.strokeWeight || 1);
     item.strokeColor = __paint(doc, a.stroke);
-    item.strokeWeight = a.stroke === 'none' ? 0 : __pick(a, 'stroke_width', item.strokeWeight || 1);
+    item.strokeWeight = width;
   } else if (__has(a, 'stroke_width')) {
     item.strokeWeight = a.stroke_width;
   }
   if (__has(a, 'opacity')) item.transparencySettings.blendingSettings.opacity = a.opacity;
+}
+
+/* ---------- Nepali and other Indic scripts ---------- */
+
+/* These scripts only shape correctly with the World-Ready composer. InDesign drops that setting from
+   text that does not fit its frame yet, so this runs after the frame has its final size. */
+function __shapeIndic(story) {
+  for (var t = 0; t < story.tables.length; t++) {
+    var cells = story.tables[t].cells;
+    for (var i = 0; i < cells.length; i++) {
+      if (__INDIC_RE.test(String(cells[i].contents))) cells[i].texts[0].composer = __WORLD_READY;
+    }
+  }
+  if (__INDIC_RE.test(String(story.contents))) story.texts[0].composer = __WORLD_READY;
+  story.recompose();
 }
 
 /* ---------- things that would print wrong ---------- */
