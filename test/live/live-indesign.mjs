@@ -35,6 +35,7 @@ async function font(c, queries) {
 async function documentAndStyles(c) {
   console.log('document and styles');
   const doc = await c.must('id_new_document', { width: 210, height: 297, pages: 2, facing_pages: true, margin: 15, columns: 2 });
+  if (!doc.name) return;
   current = doc.name;
   check('new document', near(doc.page_width, 210) && near(doc.page_height, 297) && doc.pages === 2 && near(doc.bleed, 3), doc);
   check('margins and columns', near(doc.first_page.margins.top, 15) && doc.first_page.columns === 2, doc.first_page);
@@ -135,22 +136,51 @@ async function pagesAndOutput(c) {
   const presets = await c.must('id_export_pdf', { list_presets: true });
   check('no leftover PDF presets', !presets.presets.some((p) => /copy/i.test(p)), presets);
   const saved = await c.must('id_save', { path: join(work, SAVED_NAME) });
+  if (!saved.name) return;
   current = saved.name;
   check('saved', saved.name === SAVED_NAME && existsSync(join(work, SAVED_NAME)), saved);
   await c.must('id_close', { document: current });
   current = null;
   const reopened = await c.must('id_open', { path: join(work, SAVED_NAME) });
+  if (!reopened.name) return;
   current = reopened.name;
   check('reopened', reopened.pages === count + 1 && reopened.problems.length === 0, reopened);
   const error = await c.callTool('id_run_script', { code: 'nope.nope' });
   check('script errors are readable', error.isError && /nope/.test(error.text), error.text);
 }
 
+/** A failed call is recorded and the run goes on, so one run shows every problem. */
+function keepGoing(c) {
+  return {
+    ...c,
+    async must(name, args) {
+      const r = await c.callTool(name, args);
+      if (!r.isError) return r.json ?? r;
+      check(`${name} ${JSON.stringify(args ?? {}).slice(0, 120)}`, false, r.text);
+      return { fonts: [], page_list: [{ items: [] }], presets: [], problems: [] };
+    },
+  };
+}
+
+/** Every tool acts on the active document, so never go on unless that is the suite's own. */
+async function requireOwnDocument(c) {
+  const { active } = await c.must('id_status');
+  if (!current || active !== current) throw new Error(`the active document is "${active}", not the test document "${current}"`);
+}
+
 const client = await startClient();
 try {
   const status = await client.must('id_status');
   console.log(`InDesign ${status.version}`);
-  for (const part of [documentAndStyles, text, items, pagesAndOutput]) await part(client);
+  const soft = keepGoing(client);
+  for (const part of [documentAndStyles, text, items, pagesAndOutput]) {
+    if (part !== documentAndStyles) await requireOwnDocument(client);
+    try {
+      await part(soft);
+    } catch (e) {
+      check(`${part.name} ran to the end`, false, e.message);
+    }
+  }
 } catch (e) {
   failures.push(e.message);
   console.error(`  ✘ stopped: ${e.message}`);
