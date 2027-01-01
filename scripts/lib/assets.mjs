@@ -54,7 +54,7 @@ export function encodePng(width, height, pixel) {
 }
 
 const lerp = (a, b, t) => Math.round(a + (b - a) * t);
-const mix = (c1, c2, t) => [lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t)];
+const mix = (c1, c2, at, t = Math.min(1, Math.max(0, at))) => [lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t)];
 
 /* Simple campus scene: sky, building with window grid, lawn. */
 function campusPixel(w, h) {
@@ -74,6 +74,52 @@ function campusPixel(w, h) {
     }
     return mix([120, 180, 235], [214, 236, 250], y / horizon);
   };
+}
+
+/* Soft edge: 0 outside, 1 inside, over about two pixels. */
+const edge = (d) => Math.min(1, Math.max(0, d / 2 + 0.5));
+
+/* Science fair scene: a model volcano with lava and smoke on a table. */
+function volcanoPixel(w, h) {
+  const puffs = [[0.5, 0.2, 0.085], [0.56, 0.13, 0.075], [0.45, 0.11, 0.07], [0.51, 0.05, 0.08]];
+  return (x, y) => {
+    let c = mix([250, 226, 186], [253, 243, 222], y / h);
+    for (const [px, py, r] of puffs) {
+      c = mix(c, [226, 216, 212], edge(r * w - Math.hypot(x - px * w, y - py * h)));
+    }
+    const top = h * 0.3;
+    const t = Math.max(0, (y - top) / (h * 0.84 - top));
+    const half = w * (0.045 + 0.27 * t ** 1.35);
+    const inside = y >= top ? edge(half - Math.abs(x - w / 2)) : 0;
+    c = mix(c, x < w / 2 ? [104, 82, 88] : [82, 62, 72], inside);
+    const lavaEnd = 0.45 + 0.22 * Math.sin(x / (w * 0.016)) + 0.1 * Math.sin(x / (w * 0.041));
+    if (t < lavaEnd) c = mix(c, mix([255, 196, 60], [226, 74, 40], t / 0.7), inside * edge(Math.min(half * 0.72, w * 0.08) - Math.abs(x - w / 2)));
+    return mix(c, mix([150, 100, 62], [118, 76, 46], (y - h * 0.84) / (h * 0.16)), edge(y - h * 0.84));
+  };
+}
+
+/* Layered hills under a morning sky. */
+function hillsPixel(w, h) {
+  const layers = [[0.42, 0.1, 2.1, 0.4, [158, 186, 212]], [0.56, 0.08, 3.3, 1.7, [104, 146, 178]], [0.7, 0.06, 4.7, 3.1, [58, 104, 128]], [0.84, 0.04, 6.1, 0.9, [30, 70, 84]]];
+  return (x, y) => {
+    let c = mix([255, 206, 150], [252, 236, 214], y / (h * 0.5));
+    c = mix(c, [255, 246, 214], edge(h * 0.11 - Math.hypot(x - w * 0.72, y - h * 0.3)));
+    for (const [base, swing, waves, shift, colour] of layers) {
+      const a = (x / w) * waves * 2 + shift;
+      c = mix(c, colour, edge(y - h * (base - swing * (Math.sin(a) + 0.4 * Math.sin(a * 2.7)))));
+    }
+    return c;
+  };
+}
+
+/** Extra pictures for the newsletter demo; returns their paths. */
+export function writeNewsletterAssets(dir) {
+  mkdirSync(dir, { recursive: true });
+  const science = join(dir, 'science-placeholder.png');
+  const hills = join(dir, 'hills-placeholder.png');
+  writeFileSync(science, encodePng(1800, 960, volcanoPixel(1800, 960)));
+  writeFileSync(hills, encodePng(2160, 600, hillsPixel(2160, 600)));
+  return { science, hills };
 }
 
 export function placeholderLogoSvg(label = 'BIC') {

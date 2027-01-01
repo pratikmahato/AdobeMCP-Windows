@@ -80,6 +80,7 @@ function __setBox(item, page, a) {
   if (__has(a, 'w') || __has(a, 'h')) {
     if (item.rotationAngle) __fail('Set rotation to 0 before resizing this item.');
     item.geometricBounds = __bounds(page, now.x, now.y, __pick(a, 'w', now.w), __pick(a, 'h', now.h));
+    if (item.constructor.name === 'TextFrame') __shapeIndic(item.parentStory);
     now = __box(item, page);
   }
   if (__has(a, 'x') || __has(a, 'y')) {

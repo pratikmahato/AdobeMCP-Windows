@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { writePlaceholderAssets } from './lib/assets.mjs';
+import { writeNewsletterAssets, writePlaceholderAssets } from './lib/assets.mjs';
 import { ROOT, startClient } from './lib/mcp-client.mjs';
 
 /* A4 in mm: 15 mm margins, two 87.5 mm columns with a 5 mm gap, 3 mm bleed. */
@@ -17,7 +17,6 @@ const PAGE = Object.freeze({ w: 210, h: 297 });
 const M = 15;
 const W = PAGE.w - 2 * M;
 const GAP = 5;
-const COL = (W - GAP) / 2;
 const TEXT_BOTTOM = 276;
 const NAVY = 'cmyk(100,75,25,15)';
 const GOLD = 'cmyk(0,25,95,0)';
@@ -28,7 +27,7 @@ const WHITE = '#FFFFFF';
 const COPY = Object.freeze({
   title: 'Campus News',
   tagline: 'हाम्रो कलेज, हाम्रो कथा',
-  issue: 'Spring 2027\nIssue 1',
+  issue: 'Spring 2027  ·  Issue 1',
   lead: {
     headline: 'A new library opens its doors',
     intro: 'Three floors, two hundred seats and a quiet room with a view of the hills: the new building is ready for students.',
@@ -47,7 +46,7 @@ const COPY = Object.freeze({
   science: {
     headline: 'Forty projects, one loud volcano',
     intro: 'Science week filled the main hall with models, experiments and a good deal of smoke.',
-    caption: 'The main building, where the fair was held.',
+    caption: 'The volcano erupted every hour, on the hour.',
     body: [
       'For five days the main hall belonged to the science students. Forty teams set up their tables on Sunday morning, and by noon visitors were queuing out of the door.',
       'First prize went to a low-cost water filter made from sand, charcoal and recycled bottles. The team tested it on water from three places in the valley and measured the results in the college laboratory.',
@@ -57,6 +56,13 @@ const COPY = Object.freeze({
     ],
     quote: '“The best question of the day came from a seven-year-old.”',
     speaker: 'Anil Gurung, physics teacher',
+    winnersTitle: 'Prize winners',
+    winners: [
+      ['Prize', 'Project', 'Class'],
+      ['First', 'Low-cost water filter', '12 Science'],
+      ['Second', 'The house that stays warm', '11 Science'],
+      ['Third', 'Counting birds with a phone', '11 Computer science'],
+    ],
   },
   nepali: {
     headline: 'नयाँ शैक्षिक सत्रका लागि भर्ना खुला',
@@ -75,6 +81,11 @@ const COPY = Object.freeze({
       ['Computer science', 'कम्प्युटर विज्ञान', '40', 'Rs 7,000'],
     ],
     note: 'Sample figures. Fees include the library and laboratory.',
+    steps: [
+      ['1', 'Fill in the form', 'At the office or on the website.'],
+      ['2', 'Bring your papers', 'Certificates and two photos.'],
+      ['3', 'Sit the exam', '22 March, 7:30 am.'],
+    ],
   },
   events: [
     ['14', 'March', 'Open day', 'Tour the campus, meet the teachers and see the new library. From 10 am at the main gate.'],
@@ -93,7 +104,7 @@ function readOptions() {
   mkdirSync(out, { recursive: true });
   const photo = resolve(values.photo ?? writePlaceholderAssets(join(out, 'assets')).photo);
   if (!existsSync(photo)) throw new Error(`File not found: ${photo}`);
-  return { out, photo };
+  return { out, photo, ...writeNewsletterAssets(join(out, 'assets')) };
 }
 
 /** First installed font matching every word of one of the queries. */
@@ -109,18 +120,18 @@ async function makeStyles(c) {
   const sans = await pickFont(c, ['myriadpro-regular', 'arialmt', 'helvetica']);
   const bold = await pickFont(c, ['myriadpro-bold', 'arial-boldmt', 'helvetica bold']);
   const serif = await pickFont(c, ['minionpro-regular', 'georgia', 'times']);
-  const nepali = await pickFont(c, ['adobedevanagari-regular', 'nirmala', 'devanagari', 'mangal']);
-  const nepaliBold = await pickFont(c, ['adobedevanagari-bold', 'nirmala bold', 'devanagari bold', 'nirmala', 'mangal']);
+  const nepali = await pickFont(c, ['nirmalatext', 'nirmalaui', 'kohinoordevanagari-regular', 'devanagari', 'mangal']);
+  const nepaliBold = await pickFont(c, ['nirmalatext-bold', 'nirmalaui-bold', 'kohinoordevanagari-semibold', 'devanagari bold', 'mangal']);
   const style = (name, args) => c.must('id_style', { name, ...args });
-  await style('Body', { font: serif, size: 10, leading: 13.5, space_after: 1.6, align: 'left', color: '#000000', hyphenate: false });
+  await style('Body', { font: serif, size: 10.5, leading: 14, space_after: 1.6, align: 'left', color: '#000000', hyphenate: false });
   await style('Headline', { font: bold, size: 27, leading: 30, color: NAVY, hyphenate: false });
   await style('Intro', { font: sans, size: 12.5, leading: 16.5, color: GREY, hyphenate: false });
   await style('Section', { font: bold, size: 9, leading: 11, tracking: 120, all_caps: true, color: NAVY });
   await style('Small', { font: sans, size: 8.5, leading: 11, color: GREY, hyphenate: false });
   await style('Subhead', { font: bold, size: 12, leading: 15, color: NAVY, hyphenate: false });
-  await style('Nepali body', { based_on: 'Body', font: nepali, size: 12, leading: 17 });
-  await style('Nepali headline', { based_on: 'Headline', font: nepaliBold, size: 27, leading: 34 });
-  await style('Nepali intro', { based_on: 'Intro', font: nepali, size: 14, leading: 19 });
+  await style('Nepali body', { based_on: 'Body', font: nepali, size: 10, leading: 16 });
+  await style('Nepali headline', { based_on: 'Headline', font: nepaliBold, size: 23, leading: 33 });
+  await style('Nepali intro', { based_on: 'Intro', font: nepali, size: 12, leading: 18 });
   return { sans, bold, serif, nepali, nepaliBold };
 }
 
@@ -131,101 +142,122 @@ function pen(c, page) {
     return y + r.h;
   };
   const box = (x, y, w, h, fill, extra = {}) => c.must('id_add_shape', { page, shape: 'rectangle', x, y, w, h, fill, ...extra });
+  const picture = (path, x, y, w, h, name) => c.must('id_place_image', { page, path, x, y, w, h, name });
+  /** A coloured panel whose text is centred between top and bottom. */
+  const panel = (content, x, y, w, h, style, extra = {}) =>
+    text(content, x, y, w, style, { h, vertical_align: 'center', ...extra });
   /** Section name over a gold rule across the page, as on every inside page. */
   const section = async (name) => {
     await text(name, M, 13, W, 'Section');
     await box(M, 19, W, 0.8, GOLD);
     return 26;
   };
-  return { text, box, section };
+  return { text, box, picture, panel, section };
 }
 
-async function cover(c, fonts, photo) {
-  const { text, box } = pen(c, 1);
-  await c.must('id_place_image', { page: 1, path: photo, x: -3, y: 46, w: PAGE.w + 6, h: 98, name: 'Cover photo' });
+const columns = Object.freeze({ columns: 2, gutter: GAP, balance_columns: true });
+
+async function cover(c, fonts, { photo }) {
+  const { text, box, picture, panel } = pen(c, 1);
+  const storyTop = 218;
+  const photoBottom = 177;
+  await picture(photo, -3, 46, PAGE.w + 6, photoBottom - 46, 'Cover photo');
   await box(-3, -3, PAGE.w + 6, 49, NAVY);
   await box(-3, 46, PAGE.w + 6, 1.6, GOLD);
-  await text(COPY.title, M, 9, 130, 'Headline', { size: 46, leading: 48, color: WHITE });
-  await text(COPY.tagline, M, 31, 130, 'Nepali intro', { size: 16, leading: 20, color: WHITE });
-  await text(COPY.issue, 145, 13, 50, 'Small', { size: 10, leading: 13, color: WHITE, align: 'right' });
+  await text(COPY.title, M, 8, 130, 'Headline', { size: 46, leading: 48, color: WHITE });
+  await panel(COPY.tagline, M, 29, 110, 10, 'Nepali intro', { size: 14, color: WHITE });
+  await panel(COPY.issue, 130, 29, PAGE.w - M - 130, 10, 'Small', { size: 10.5, color: WHITE, align: 'right' });
 
-  let y = await text(COPY.lead.headline, M, 151, W, 'Headline');
-  y = await text(COPY.lead.intro, M, y + 1.5, W, 'Intro');
-  const top = y + 5;
-  const side = { w: 55, x: PAGE.w - M - 55 };
-  const mainW = W - side.w - 7;
-  await text(COPY.lead.body.join('\n'), M, top, mainW, 'Body', { h: TEXT_BOTTOM - top, columns: 2, gutter: GAP, name: 'Lead story' });
-  await box(side.x, top, side.w, TEXT_BOTTOM - top, TINT);
-  let sy = await text('In this issue', side.x + 5, top + 5, side.w - 10, 'Section');
+  const y = await text(COPY.lead.headline, M, photoBottom + 7, W, 'Headline');
+  await text(COPY.lead.intro, M, y + 1, W, 'Intro');
+  const side = { w: 58, x: PAGE.w - M - 58 };
+  const h = TEXT_BOTTOM - storyTop;
+  await text(COPY.lead.body.join('\n'), M, storyTop, W - side.w - 7, 'Body', { h, size: 9.5, leading: 12.5, ...columns, name: 'Lead story' });
+  await box(side.x, storyTop, side.w, h, TINT);
+  await text('In this issue', side.x + 5, storyTop + 5, side.w - 10, 'Section');
+  let sy = storyTop + 12;
   for (const [page, title, line] of COPY.contents) {
-    sy += 4;
-    await text(page, side.x + 5, sy, 8, 'Headline', { size: 20, leading: 22 });
     const nepali = /[\u0900-\u097f]/.test(title);
-    const below = await text(title, side.x + 14, sy, side.w - 18, 'Subhead', nepali ? { font: fonts.nepaliBold, size: 14 } : {});
-    sy = await text(line, side.x + 14, below, side.w - 18, 'Small');
+    await text(page, side.x + 5, sy, 8, 'Headline', { size: 20, leading: 22 });
+    await text(title, side.x + 14, sy, side.w - 17, 'Subhead', nepali ? { font: fonts.nepaliBold, size: 10.5 } : {});
+    await text(line, side.x + 14, sy + 5.6, side.w - 17, 'Small', { leading: 10 });
+    sy += 15;
   }
 }
 
-async function science(c, photo) {
-  const { text, box, section } = pen(c, 2);
+async function science(c, { science: picturePath }) {
+  const { text, box, picture, panel, section } = pen(c, 2);
   const s = COPY.science;
   let y = await section('Student life');
   y = await text(s.headline, M, y, W, 'Headline');
-  y = await text(s.intro, M, y + 1.5, W, 'Intro');
-  await c.must('id_place_image', { page: 2, path: photo, x: M, y: y + 5, w: W, h: 78, name: 'Science photo' });
-  y = await text(s.caption, M, y + 85, W, 'Small');
-  const quoteY = TEXT_BOTTOM - 34;
-  await text(s.body.join('\n'), M, y + 5, W, 'Body', { h: quoteY - 6 - (y + 5), columns: 2, gutter: GAP, name: 'Science story' });
-  await box(M, quoteY, W, 34, NAVY);
-  await box(M, quoteY, 2.5, 34, GOLD);
-  const qy = await text(s.quote, M + 11, quoteY + 7, W - 22, 'Headline', { size: 19, leading: 23, color: WHITE });
-  await text(s.speaker, M + 11, qy + 2, W - 22, 'Small', { color: GOLD, size: 10, leading: 13 });
+  y = await text(s.intro, M, y + 1, W, 'Intro');
+  const photoBottom = 138;
+  await picture(picturePath, M, y + 4, W, photoBottom - y - 4, 'Science picture');
+  y = await text(s.caption, M, photoBottom + 2, W, 'Small');
+  await text(s.body.join('\n'), M, y + 4, W, 'Body', { h: 194 - y - 4, ...columns, name: 'Science story' });
+  y = await text(s.winnersTitle, M, 199, W, 'Subhead');
+  await c.must('id_add_table', {
+    page: 2, rows: s.winners, x: M, y: y + 1.5, w: W, column_widths: [1, 3, 2], size: 10, cell_inset: 1.5,
+    header_fill: NAVY, header_color: WHITE, name: 'Winners',
+  });
+  await panel(`${s.quote}\n${s.speaker}`, M, 244, W, 32, 'Headline', {
+    size: 19, leading: 23, color: WHITE, fill: NAVY, inset: 9, space_after: 1,
+    runs: [{ match: s.speaker, paragraph_style: 'Small', size: 10, leading: 13, color: GOLD }],
+  });
+  await box(M, 244, 2.5, 32, GOLD);
 }
 
-async function admissions(c, fonts) {
-  const { text, box, section } = pen(c, 3);
+async function admissions(c, fonts, { photo }) {
+  const { text, picture, panel, section } = pen(c, 3);
   const n = COPY.nepali;
   let y = await section('Admissions');
   y = await text(n.headline, M, y, W, 'Nepali headline');
-  y = await text(n.intro, M, y + 1, W, 'Nepali intro');
-  const bodyH = 78;
-  await text(n.body.join('\n'), M, y + 6, W, 'Nepali body', { h: bodyH, columns: 2, gutter: GAP, name: 'Nepali story' });
-  y += 6 + bodyH + 8;
-  y = await text(n.tableTitle, M, y, W, 'Headline', { size: 18, leading: 22 });
+  y = await text(n.intro, M, y, W, 'Nepali intro');
+  await text(n.body.join('\n'), M, y + 4, W, 'Nepali body', { h: 91 - y - 4, ...columns, name: 'Nepali story' });
+  await picture(photo, M, 95, W, 50, 'Admissions photo');
+  y = await text(n.tableTitle, M, 152, W, 'Headline', { size: 18, leading: 22 });
   const table = await c.must('id_add_table', {
-    page: 3, rows: n.rows, x: M, y: y + 3, w: W, column_widths: [3, 3, 1.3, 2], size: 11, font: fonts.nepali, header_font: fonts.nepaliBold,
-    header_fill: NAVY, header_color: WHITE, cell_inset: 2.6, name: 'Fees',
+    page: 3, rows: n.rows, x: M, y: y + 2, w: W, column_widths: [3, 3, 1.3, 2], column_align: ['left', 'left', 'right', 'right'],
+    size: 10, font: fonts.nepali, header_font: fonts.nepaliBold, header_fill: NAVY, header_color: WHITE, cell_inset: 2, name: 'Fees',
   });
-  y = await text(n.note, M, y + 3 + table.h + 2, W, 'Small');
-  const h = 30;
-  await box(M, TEXT_BOTTOM - h, W, h, TINT);
-  const ty = await text('Questions about admission?', M + 8, TEXT_BOTTOM - h + 7, W - 16, 'Subhead');
-  await text('Visit the office from Sunday to Friday, 10 am to 4 pm, or write to info@example.com.', M + 8, ty + 1, W - 16, 'Body');
-  return y;
+  await text(n.note, M, y + 2 + table.h + 2, W, 'Small');
+  const stepW = (W - 2 * GAP) / 3;
+  for (const [i, [number, title, line]] of n.steps.entries()) {
+    await panel(`${number}\n${title}\n${line}`, M + i * (stepW + GAP), 216, stepW, 32, 'Small', {
+      fill: TINT, inset: 5, size: 9.5, leading: 12,
+      runs: [{ match: number, paragraph_style: 'Headline', size: 20, leading: 22 }, { match: title, paragraph_style: 'Subhead' }],
+    });
+  }
+  const question = 'Questions about admission?';
+  await panel(`${question}\nVisit the office from Sunday to Friday, 10 am to 4 pm, or write to info@example.com.`, M, 253, W, 23, 'Body', {
+    color: WHITE, fill: NAVY, inset: 6, space_after: 0, runs: [{ match: question, paragraph_style: 'Subhead', color: WHITE }],
+  });
 }
 
-async function events(c, photo) {
-  const { text, box, section } = pen(c, 4);
-  const bandY = 238;
+async function events(c, { hills }) {
+  const { text, box, picture, panel, section } = pen(c, 4);
+  const bandY = 240;
   let y = await section('What’s on');
-  y = await text('Dates to keep free', M, y, W, 'Headline') + 6;
+  y = await text('Dates to keep free', M, y, W, 'Headline') + 5;
   for (const [day, month, title, line] of COPY.events) {
-    await box(M, y, 24, 24, NAVY);
-    await text(day, M, y + 3, 24, 'Headline', { size: 24, leading: 26, color: WHITE, align: 'center' });
-    await text(month, M, y + 14.5, 24, 'Small', { color: GOLD, size: 10, align: 'center' });
-    const ty = await text(title, M + 31, y + 3.5, COL + 55, 'Subhead', { size: 14, leading: 17 });
-    await text(line, M + 31, ty + 1, W - 31, 'Body');
-    y += 29;
+    await panel(`${day}\n${month}`, M, y, 24, 22, 'Headline', {
+      size: 24, leading: 25, color: WHITE, align: 'center', fill: NAVY,
+      runs: [{ match: month, paragraph_style: 'Small', size: 10, leading: 12, color: GOLD, align: 'center' }],
+    });
+    await panel(`${title}\n${line}`, M + 31, y, W - 31, 22, 'Body', {
+      runs: [{ match: title, paragraph_style: 'Subhead', size: 14, leading: 18 }],
+    });
+    y += 27;
   }
-  await c.must('id_place_image', { page: 4, path: photo, x: -3, y: y + 4, w: PAGE.w + 6, h: bandY - y - 4, name: 'Back photo' });
+  await picture(hills, -3, y + 3, PAGE.w + 6, bandY - y - 3, 'Back picture');
   await box(-3, bandY, PAGE.w + 6, PAGE.h + 3 - bandY, NAVY);
   await box(-3, bandY, PAGE.w + 6, 1.6, GOLD);
-  const cy = await text(COPY.contactNepali, M, bandY + 12, W, 'Nepali headline', { size: 22, leading: 28, color: WHITE });
-  await text(COPY.contact, M, cy + 2, W, 'Small', { size: 10.5, leading: 15, color: WHITE });
+  await panel(COPY.contactNepali, M, bandY + 2, 100, PAGE.h - bandY - 2, 'Nepali headline', { size: 19, leading: 28, color: WHITE });
+  await panel(COPY.contact, 120, bandY + 2, PAGE.w - M - 120, PAGE.h - bandY - 2, 'Small', { size: 11, leading: 16, color: WHITE, align: 'right' });
 }
 
 async function main() {
-  const { out, photo } = readOptions();
+  const { out, ...pictures } = readOptions();
   const client = await startClient();
   try {
     const doc = await client.must('id_new_document', { width: PAGE.w, height: PAGE.h, pages: 4, margin: M, columns: 2, gutter: GAP, bleed: 3 });
@@ -233,15 +265,15 @@ async function main() {
     const fonts = await makeStyles(client);
     console.log(`Fonts: ${Object.values(fonts).join(', ')}`);
     await client.must('id_page_numbers', { position: 'center', font: fonts.sans, size: 9, color: GREY, bottom_offset: 8 });
-    await cover(client, fonts, photo);
-    await science(client, photo);
-    await admissions(client, fonts);
-    await events(client, photo);
+    await cover(client, fonts, pictures);
+    await science(client, pictures);
+    await admissions(client, fonts, pictures);
+    await events(client, pictures);
     const file = (name) => join(out, name);
-    await client.must('id_save', { path: file('newsletter.indd'), overwrite: true });
     const pdf = await client.must('id_export_pdf', { path: file('newsletter-print.pdf'), bleed: true, crop_marks: true, overwrite: true });
     await client.must('id_export_pdf', { path: file('newsletter.pdf'), overwrite: true });
     for (let page = 1; page <= 4; page++) await client.must('id_export', { page, path: file(`page-${page}.png`), width: 1240, overwrite: true });
+    await client.must('id_save', { path: file('newsletter.indd'), overwrite: true });
     console.log(pdf.problems.length ? `Problems:\n- ${pdf.problems.join('\n- ')}` : 'No problems found.');
     console.log(`Saved in ${out}. The document stays open in InDesign.`);
   } finally {

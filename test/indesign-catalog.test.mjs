@@ -125,3 +125,26 @@ test('tables must be rectangular and column widths fill the table', () => {
   assert.throws(() => run(ctx, "__tableSize({ rows: [['a', 'b'], ['c']], header_rows: 1 })"), (e) => /rows\[1\] has 1 cells/.test(e.message));
   assert.deepEqual([...run(ctx, '__columnWidths({ w: 180, column_widths: [2, 1] }, 2)')], [120, 60]);
 });
+
+test('"no stroke" never writes a stroke weight of 0, which InDesign turns into a black outline', () => {
+  const ctx = load();
+  run(ctx, `
+    var writes = [], doc = { swatches: { itemByName: function (n) { return { isValid: true, name: n }; } } };
+    function paint(a) {
+      writes = [];
+      var item = { set strokeWeight(v) { writes.push('weight ' + v); }, get strokeWeight() { return 0; }, set strokeColor(c) { writes.push(c.name); } };
+      __paintItem(doc, item, a);
+      return writes.join();
+    }`);
+  assert.equal(run(ctx, "paint({ stroke: 'none' })"), 'None');
+  assert.equal(run(ctx, 'paint({ stroke_width: 0 })'), 'None');
+  assert.equal(run(ctx, "paint({ stroke: '#000000' })"), 'Black,weight 1');
+  assert.equal(run(ctx, "paint({ stroke: '#000000', stroke_width: 3 })"), 'Black,weight 3');
+});
+
+test('an exact font name is listed before longer names', () => {
+  const ctx = load();
+  run(ctx, `var app = { fonts: { everyItem: function () { return {
+    name: ['Myriad Pro\\tBold Condensed', 'Myriad Pro\\tBold'], postscriptName: ['MyriadPro-BoldCond', 'MyriadPro-Bold'] }; } } };`);
+  assert.equal(run(ctx, "id_list_fonts({ query: 'myriadpro-bold', limit: 1 }).fonts[0].name"), 'MyriadPro-Bold');
+});

@@ -52,7 +52,7 @@ async function documentAndStyles(c) {
 async function text(c) {
   console.log('text');
   const one = await c.must('id_add_text', { text: 'Spring newsletter', page: 1, x: 15, y: 15, w: 180, paragraph_style: 'Heading', name: 'Title' });
-  check('frame position, auto height', near(one.x, 15) && near(one.y, 15) && near(one.w, 180) && one.h > 5 && one.h < 20 && !one.overset, one);
+  check('frame position, auto height', near(one.x, 15) && near(one.y, 15) && near(one.w, 180) && one.h > 5 && one.h < 20 && !one.overset && one.stroke === null, one);
   check('style applied', one.style === 'Heading' && one.size === 24, one);
   const right = await c.must('id_add_text', { text: 'Second page', page: 2, x: 20, y: 20, w: 60 });
   check('position on the second page', right.page === 2 && near(right.x, 20) && near(right.y, 20), right);
@@ -88,6 +88,7 @@ async function items(c) {
   const line = await c.must('id_add_shape', { shape: 'line', page: 1, x: 15, y: 45, x2: 195, y2: 45, stroke_width: 0.5 });
   check('line', near(line.x, 15) && near(line.w, 180) && line.stroke === 'Black', line);
   const photo = await c.must('id_place_image', { path: assets.photo, page: 1, x: 15, y: 50, w: 85, h: 60, name: 'Photo', text_wrap: 4 });
+  check('text, shapes and images have no outline unless asked', rect.stroke === null && round.stroke === null && photo.stroke === null, { rect, round, photo });
   check('image placed', near(photo.w, 85) && near(photo.h, 60) && !!photo.image, photo);
   const moved = await c.must('id_set_item', { item: 'Photo', x: 20, y: 55, w: 80, h: 50, fit: 'fill' });
   check('move and resize', near(moved.x, 20) && near(moved.y, 55) && near(moved.w, 80) && near(moved.h, 50), moved);
@@ -101,9 +102,20 @@ async function items(c) {
   const gone = await c.must('id_set_item', { item: copy.id, locked: false, delete: true });
   check('delete', gone.deleted === copy.id, gone);
   const table = await c.must('id_add_table', {
-    rows: [['Program', 'Seats', 'Fee'], ['Science', '40', 'Rs 5,000'], [NEPALI, '60', 'Rs 4,000']],
+    rows: [['Program', 'Seats', 'Fee'], ['Science', '40', 'Rs 5,000'], [NEPALI, '60', 'Rs 4,000'], [NEPALI, '20', 'Rs 3,000']],
+    size: 11, column_align: ['left', 'right', 'right'],
     page: 1, x: 15, y: 125, w: 180, column_widths: [3, 1, 1], header_fill: '#0B3D91', header_color: '#FFFFFF',
   });
+  const wrong = await c.must('id_run_script', { code: `
+    var bad = [], stories = app.activeDocument.stories;
+    for (var s = 0; s < stories.length; s++) for (var t = 0; t < stories[s].tables.length; t++) {
+      var cells = stories[s].tables[t].cells;
+      for (var i = 0; i < cells.length; i++) {
+        if (/[\u0900-\u097F]/.test(cells[i].contents) && !/World-Ready/.test(cells[i].texts[0].composer)) bad.push(cells[i].contents);
+      }
+    }
+    bad;` });
+  check('Nepali in every table row keeps the World-Ready composer', Array.isArray(wrong) && wrong.length === 0, wrong);
   check('table', near(table.w, 180, 1) && table.h > 10 && table.tables === 1 && !table.overset, table);
 }
 

@@ -44,6 +44,7 @@ const runs = {
 const frameOptions = {
   columns: { type: 'integer', minimum: 1, maximum: 40, description: 'Text columns inside the frame' },
   gutter: mm('Space between columns', { minimum: 0 }),
+  balance_columns: { type: 'boolean', description: 'Make the columns equally long instead of filling the first one first' },
   inset: mm('Space between the frame edge and the text', { minimum: 0 }),
   vertical_align: { type: 'string', enum: ['top', 'center', 'bottom'] },
 };
@@ -132,6 +133,7 @@ const addTable = {
       y: mm('Top edge'),
       w: mm('Table width', positive),
       column_widths: { type: 'array', items: { type: 'number', exclusiveMinimum: 0 }, maxItems: 30, description: 'Relative widths, e.g. [3, 1, 1]' },
+      column_align: { type: 'array', items: { type: 'string', enum: ['left', 'center', 'right'] }, maxItems: 30, description: 'Alignment of each column; default left' },
       header_rows: { type: 'integer', minimum: 0, maximum: 10, default: 1 },
       font: fontName(),
       header_font: fontName('Header font'),

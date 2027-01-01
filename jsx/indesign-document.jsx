@@ -209,7 +209,7 @@ function __numberFrame(doc, page, a, font) {
   text.justification = __numberAlign(page, a.position);
   text.fillColor = __paint(doc, a.color);
   if (font) text.appliedFont = font;
-  if (__INDIC_RE.test(a.prefix)) text.composer = __WORLD_READY;
+  __shapeIndic(tf.parentStory);
 }
 
 /* ---------- fonts ---------- */
@@ -227,6 +227,7 @@ function __fontMatches(text, words) {
 }
 
 function id_list_fonts(a) {
+  var exact = String(a.query || '').toLowerCase();
   var words = a.query ? String(a.query).toLowerCase().split(/\s+/) : [];
   var lists = __fontLists();
   var out = [];
@@ -235,9 +236,12 @@ function id_list_fonts(a) {
     var name = lists.names[i].replace('\t', ' ');
     if (!__fontMatches(name + ' ' + lists.postscript[i], words)) continue;
     matches += 1;
-    if (out.length < a.limit) out.push({ name: lists.postscript[i], full_name: name });
+    var font = { name: lists.postscript[i], full_name: name };
+    /* an exact name comes first, so "MyriadPro-Bold" does not find MyriadPro-BoldCond */
+    if (exact === font.name.toLowerCase() || exact === name.toLowerCase()) out.unshift(font);
+    else if (out.length < a.limit) out.push(font);
   }
-  return { total: lists.names.length, matches: matches, fonts: out };
+  return { total: lists.names.length, matches: matches, fonts: out.slice(0, a.limit) };
 }
 
 /* Font by PostScript name or "Family Style". */
