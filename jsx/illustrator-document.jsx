@@ -140,8 +140,8 @@ function __ensureParentFolder(file) {
 function __saveOptions(format, a) {
   if (format === 'pdf') {
     var pdf = new PDFSaveOptions();
-    pdf.viewAfterSaving = false; /* otherwise the PDF viewer opens it and locks the file */
     if (a.pdf_preset) pdf.pDFPreset = a.pdf_preset;
+    pdf.viewAfterSaving = false; /* after the preset, which can turn it on; otherwise the PDF viewer opens it and locks the file */
     pdf.preserveEditability = a.preserve_editability !== false;
     return pdf;
   }
