@@ -154,6 +154,15 @@ test('a path Illustrator for Windows invents for an unsaved document is not repo
   assert.match(save.message, /never been saved/);
 });
 
+test('ai_add_text rejects a missing font before it draws anything', () => {
+  for (const extra of [{ font: 'NoSuchFont' }, { runs: [{ match: 'V5', font: 'NoSuchFont' }] }]) {
+    const ctx = loadJsx(ALL_JSX, SAMPLE_STATE);
+    const args = JSON.stringify({ text: 'GO V5', x: 0, y: 0, size: 10, ...extra });
+    const res = JSON.parse(run(ctx, `__run(function(){ return ai_add_text(${args}); })`));
+    assert.match(res.message, /Font not found: "NoSuchFont"/); // the fake document has no layers, so drawing would fail differently
+  }
+});
+
 test('ai_status leaves artboards of inactive documents unreported (Illustrator returns the active ones)', () => {
   const ctx = loadJsx(ALL_JSX, SAMPLE_STATE);
   const second = JSON.parse(run(ctx, '__run(function(){ return ai_status({}); })')).result.documents[1];

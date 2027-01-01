@@ -200,8 +200,16 @@ function __autoHeightAreaText(layer, doc, ab, a) {
   return tf;
 }
 
+/* Fails on a missing font before anything is drawn, so no half-styled text is left behind. */
+function __requireFonts(a) {
+  if (__has(a, 'font')) __font(a.font);
+  var runs = a.runs || [];
+  for (var i = 0; i < runs.length; i++) if (__has(runs[i], 'font')) __font(runs[i].font);
+}
+
 function ai_add_text(a) {
   var doc = __requireDoc();
+  __requireFonts(a);
   var ab = __abIndex(doc, a.artboard);
   var layer = __targetLayer(doc, a.layer);
   var tf;

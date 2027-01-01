@@ -265,7 +265,7 @@ async function distortTraceAndPdf(c) {
   check('print pdf (cmyk via PDF/X-1a)', existsSync(pdfPath) && readFileSync(pdfPath).subarray(0, 4).toString() === '%PDF' && pdf.preset === '[PDF/X-1a:2001]', JSON.stringify(pdf));
   const again = await c.callTool('ai_export_pdf', { path: pdfPath });
   check('pdf no-clobber', again.isError && /overwrite/.test(again.text), again.text);
-  await c.must('ai_close', { document: 'print.pdf' });
+  await c.must('ai_close', { document: pdf.document });
 }
 
 async function qrCodes(c) {

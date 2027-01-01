@@ -187,14 +187,19 @@ function ai_export_pdf(a) {
     __fail('cmyk: true uses the ' + __PDF_CMYK_PRESET + ' preset; leave preset out, or pick a CMYK preset yourself without cmyk.');
   }
   doc.saveAs(file, __printPdfOptions(doc, a, preset));
+  /* Some versions switch the document to the PDF, others (Illustrator 30 for Windows) leave it as it was. */
+  var switched = __docPath(doc) === file.fsName;
   return {
     path: file.fsName,
+    document: doc.name,
     preset: preset,
     artboards: a.artboards && a.artboards.length ? a.artboards : 'all',
     cmyk: !!a.cmyk,
     bleed: a.bleed,
     crop_marks: !!a.crop_marks,
-    note: 'Illustrator now treats the PDF as this document\'s file' +
-      (before ? '; save with ai_save to ' + before + ' to switch back.' : '.')
+    note: switched
+      ? 'Illustrator now treats the PDF as this document\'s file' +
+        (before ? '; save with ai_save to ' + before + ' to switch back.' : '.')
+      : 'The document itself was not changed or saved.'
   };
 }

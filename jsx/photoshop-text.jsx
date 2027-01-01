@@ -53,6 +53,7 @@ function __placePointText(layer, x, y, align) {
 
 function ps_add_text(a) {
   var doc = __requireDoc();
+  if (__has(a, 'font')) __psFont(a.font); /* fail before a layer is added */
   return __step('Add text', function () {
     var layer = doc.artLayers.add();
     layer.kind = LayerKind.TEXT;
