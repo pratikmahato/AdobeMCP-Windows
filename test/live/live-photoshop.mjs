@@ -4,10 +4,10 @@
  * Creates its own document ("PsLiveSuite") and closes it without saving; other
  * open documents are left alone. Exit code 1 if any check fails.
  */
-import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
+import { imageSize } from '../../scripts/lib/image-size.mjs';
 import { writePlaceholderAssets } from '../../scripts/lib/assets.mjs';
 import { startClient } from '../../scripts/lib/mcp-client.mjs';
 
@@ -24,8 +24,8 @@ function check(label, cond, detail = '') {
 }
 
 function dims(path) {
-  const out = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', path]).toString();
-  return `${out.match(/pixelWidth: (\d+)/)[1]}x${out.match(/pixelHeight: (\d+)/)[1]}`;
+  const { width, height } = imageSize(path);
+  return `${width}x${height}`;
 }
 
 async function psFont(c, queries, fallback) {

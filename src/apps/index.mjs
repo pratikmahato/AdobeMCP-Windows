@@ -5,6 +5,6 @@
 import { illustratorApp } from './illustrator/index.mjs';
 import { photoshopApp } from './photoshop/index.mjs';
 
-export function loadApps(env = process.env) {
-  return [illustratorApp(env), photoshopApp(env)];
+export function loadApps(env = process.env, platform = process.platform) {
+  return [illustratorApp(env, platform), photoshopApp(env, platform)];
 }

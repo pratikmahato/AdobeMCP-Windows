@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { ILLUSTRATOR_TOOLS, illustratorApp } from '../src/apps/illustrator/index.mjs';
@@ -68,7 +68,7 @@ test('sample arguments validate against the schemas', () => {
     ai_place_image: { path: '~/Pictures/campus.jpg', x: 0, y: 300, w: 1080, h: 500, mode: 'fill' },
     ai_set_item: { item: '512', duplicate: true, to_artboard: 1, delete: false },
     ai_align: { items: ['512', 'Headline'], horizontal: 'center', vertical: 'bottom', margin: 60 },
-    ai_export: { path: '/tmp/post.png', width: 1080 },
+    ai_export: { path: join(tmpdir(), 'post.png'), width: 1080 },
   };
   for (const [name, args] of Object.entries(samples)) {
     const tool = ILLUSTRATOR_TOOLS.find((t) => t.name === name);
@@ -96,7 +96,7 @@ test('defaults are applied for text', () => {
 test('expandPaths expands ~/ without mutating', () => {
   const input = Object.freeze({ path: '~/Desktop/a.png', other: '~/x' });
   const out = expandPaths(input, ['path']);
-  assert.match(out.path, /^\/.+\/Desktop\/a\.png$/);
+  assert.equal(out.path, join(homedir(), 'Desktop', 'a.png'));
   assert.equal(out.other, '~/x');
   assert.equal(input.path, '~/Desktop/a.png');
 });

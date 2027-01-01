@@ -1,10 +1,12 @@
 /**
- * Bridge: Node -> osascript -> `do javascript` -> ExtendScript.
+ * Bridge: Node -> app -> ExtendScript.
+ *   macOS:   osascript -> AppleScript `do javascript`
+ *   Windows: powershell.exe -> COM `DoJavaScript` (src/windows/)
  *
  * For each call we compose  common.jsx + <app>.jsx + `var ARGS = …;` + `__run(…)`,
  * write it to a temp file with a UTF-8 BOM, and ask the app to run a tiny loader
- * that reads the file as UTF-8 and evals it. The file path is passed through
- * `with arguments`, so nothing user-controlled is ever spliced into AppleScript.
+ * that reads the file as UTF-8 and evals it. The file path is passed as a script
+ * argument, so nothing user-controlled is ever spliced into AppleScript or PowerShell.
  */
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -13,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { BridgeError, ErrorCodes } from './errors.mjs';
 import { createSerialQueue } from './queue.mjs';
+import { buildPowershellArgs, classifyComError, defaultPowershell } from './windows/transport.mjs';
 
 export const DEFAULT_TIMEOUT_SEC = 600;
 const KILL_GRACE_SEC = 30;
@@ -24,11 +27,11 @@ const APP_NAME_RE = /^[\w .()-]+$/;
 const TMP_FILE_MODE = 0o600;
 const STALE_TMP_MS = 24 * 3600 * 1000;
 
-/** ExtendScript loader, run via `do javascript … with arguments {path}`. No double quotes or backslashes. */
+/** ExtendScript loader, run with the script path as arguments[0]. No double quotes or backslashes. */
 export const LOADER = [
   "var __f=new File(arguments[0]);__f.encoding='UTF-8';",
   "if(!__f.open('r')){'" + LOADER_ERROR_PREFIX + "cannot open '+__f.fsName}",
-  'else{var __c=__f.read();__f.close();',
+  'else{var __c=__f.read();__f.close();if(__c.charCodeAt(0)===65279)__c=__c.substring(1);',
   "try{eval(__c)}catch(__e){'" + LOADER_ERROR_PREFIX + "'+__e.message+' (line '+__e.line+')'}}",
 ].join('');
 
@@ -157,13 +160,14 @@ export function classifyOsascriptError({ stderr = '', killed = false, code } = {
   return new BridgeError(ErrorCodes.OSASCRIPT_FAILED, `${appLabel} call failed: ${msg}`);
 }
 
-function runOsascript(command, args, timeoutMs) {
+/** Runs the helper program; a .mjs path runs under node (the test fakes). */
+function runHelper(command, args, timeoutMs) {
   const [file, prefixArgs] = /\.(m?js)$/.test(command) ? [process.execPath, [command]] : [command, []];
   return new Promise((resolve) => {
     execFile(
       file,
       [...prefixArgs, ...args],
-      { timeout: timeoutMs, maxBuffer: MAX_OUTPUT_BYTES, encoding: 'utf8' },
+      { timeout: timeoutMs, maxBuffer: MAX_OUTPUT_BYTES, encoding: 'utf8', windowsHide: true },
       (error, stdout, stderr) => resolve({ error, stdout, stderr }),
     );
   });
@@ -190,9 +194,28 @@ export async function sweepStaleTmp(dir, maxAgeMs = STALE_TMP_MS) {
   return removed;
 }
 
-/** Effective AppleEvent timeout: the tool's own, never above the global limit. */
+/** Effective call timeout: the tool's own, never above the global limit. */
 function effectiveTimeout(globalSec, requestedSec) {
   return Number.isFinite(requestedSec) && requestedSec > 0 ? Math.min(requestedSec, globalSec) : globalSec;
+}
+
+/** How each platform starts a script: command, argv, hard kill limit and error wording. */
+function macTransport(osascript) {
+  return {
+    command: osascript,
+    args: (target, timeoutSec, file) => buildOsascriptArgs(target, timeoutSec, file),
+    killSec: (timeoutSec) => timeoutSec + KILL_GRACE_SEC,
+    classify: classifyOsascriptError,
+  };
+}
+
+function windowsTransport(powershell) {
+  return {
+    command: powershell,
+    args: (target, _timeoutSec, file) => buildPowershellArgs(target, LOADER, file),
+    killSec: (timeoutSec) => timeoutSec,
+    classify: classifyComError,
+  };
 }
 
 /**
@@ -200,6 +223,8 @@ function effectiveTimeout(globalSec, requestedSec) {
  * @param {string} opts.jsxDir           folder holding common.jsx and the per-app .jsx files
  *                                      (an app is {label, target, jsxFiles: ['illustrator.jsx', …]})
  * @param {string} [opts.osascript]      osascript binary (a .mjs path runs a fake under node, for tests)
+ * @param {string} [opts.powershell]     powershell.exe (or a fake .mjs), used on Windows
+ * @param {string} [opts.platform]       'win32' uses COM, anything else AppleScript
  * @param {number} [opts.timeoutSec]
  * @param {string} [opts.tmpDir]
  * @param {boolean} [opts.keepTmp]       keep composed scripts for debugging
@@ -208,12 +233,15 @@ function effectiveTimeout(globalSec, requestedSec) {
 export function createBridge({
   jsxDir,
   osascript = 'osascript',
+  powershell = defaultPowershell(),
+  platform = process.platform,
   timeoutSec = DEFAULT_TIMEOUT_SEC,
   tmpDir = join(tmpdir(), 'adobe-mcp'),
   keepTmp = false,
   log = () => {},
 }) {
   const queue = createSerialQueue();
+  const transport = platform === 'win32' ? windowsTransport(powershell) : macTransport(osascript);
   sweepStaleTmp(tmpDir).then(
     (n) => n && log('info', `removed ${n} stale temp script(s) from ${tmpDir}`),
     () => {},
@@ -236,11 +264,11 @@ export function createBridge({
 
     const started = Date.now();
     try {
-      const osaArgs = buildOsascriptArgs(app.target, callTimeout, file);
-      const { error, stdout, stderr } = await runOsascript(osascript, osaArgs, (callTimeout + KILL_GRACE_SEC) * 1000);
+      const argv = transport.args(app.target, callTimeout, file);
+      const { error, stdout, stderr } = await runHelper(transport.command, argv, transport.killSec(callTimeout) * 1000);
       log('debug', `${fnName} took ${Date.now() - started} ms`);
       if (error) {
-        throw classifyOsascriptError(
+        throw transport.classify(
           { stderr: stderr || error.message, killed: error.killed, code: error.code },
           { appLabel: app.label, target: app.target, timeoutSec: callTimeout },
         );

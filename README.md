@@ -2,12 +2,12 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Node ≥ 20](https://img.shields.io/badge/node-%E2%89%A520-339933)
-![macOS](https://img.shields.io/badge/platform-macOS-lightgrey)
+![macOS](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)
 ![Illustrator 2026](https://img.shields.io/badge/Adobe%20Illustrator-2026-FF9A00)
 ![Photoshop 2026](https://img.shields.io/badge/Adobe%20Photoshop-2026-31A8FF)
 
 A local, zero-dependency [MCP](https://modelcontextprotocol.io) server that lets Claude drive **Adobe Illustrator 2026**
-and **Adobe Photoshop 2026** on macOS: build social posts, posters and banners, fill templates, edit photos, make size
+and **Adobe Photoshop 2026** on macOS and Windows: build social posts, posters and banners, fill templates, edit photos, make size
 variants, look at the result, and export.
 
 **52 tools**: 29 for Illustrator (`ai_*`) and 23 for Photoshop (`ps_*`).
@@ -38,8 +38,8 @@ Photoshop:
 - live previews, PNG/JPG export, PSD/TIFF/PDF save.
 
 - No npm packages: plain Node ≥ 20 (tested on Node 24.22.1, Apple Silicon).
-- Talks to Illustrator and Photoshop through their public scripting interface: AppleScript `do javascript` running
-  ExtendScript. Nothing inside the app bundles or Adobe folders is installed or modified.
+- Talks to Illustrator and Photoshop through their public scripting interface: AppleScript `do javascript` on macOS,
+  COM `DoJavaScript` on Windows, both running ExtendScript. Nothing inside the app bundles or Adobe folders is installed or modified.
 - Full UTF-8, including Nepali (Devanagari) text, which is set with Illustrator's World-Ready composer automatically.
 
 ## Setup
@@ -94,6 +94,35 @@ Photoshop:
    `out/admission-story.png` and `out/admission-2026.ai`. Use your own images with
    `npm run demo -- --photo /abs/campus.jpg --logo /abs/logo.svg`.
 
+### Windows
+
+Windows support is new. The connection to the apps has been checked on Windows 11 with Illustrator 30.1 and
+Photoshop 27.0; the full live test suites have not been run there yet.
+
+Requirements: Windows 10 or 11, the 2026 apps, and Node 20 or newer. Windows PowerShell 5.1, which the server uses,
+comes with Windows. Run Claude and the Adobe apps as the same normal user: Windows blocks the connection when only
+one of them was started with *Run as administrator*.
+
+```powershell
+claude mcp add adobe -- "C:\Program Files\nodejs\node.exe" C:\path\to\AdobeMCP-Windows\server.mjs
+```
+
+For the Claude desktop app, open *Settings → Developer → Edit Config* and write each backslash twice:
+
+```json
+{
+  "mcpServers": {
+    "adobe": {
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": ["C:\\path\\to\\AdobeMCP-Windows\\server.mjs"]
+    }
+  }
+}
+```
+
+File paths in tool calls are Windows paths: `C:\Designs\post.png`, `C:/Designs/post.png`, `\\server\share\post.png` or
+`~\Desktop\post.png`. The QR Code panel installer below is still macOS only.
+
 ### The macOS Automation prompt
 
 The first time the server talks to Illustrator (and again for Photoshop), macOS asks:
@@ -116,8 +145,8 @@ Other errors you might see:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `AI_APP` | `com.adobe.illustrator` | Illustrator bundle id or app name to target |
-| `PS_APP` | `com.adobe.Photoshop` | Photoshop bundle id or app name to target |
+| `AI_APP` | `com.adobe.illustrator` (macOS), `Illustrator.Application` (Windows) | Illustrator to target: a bundle id or app name on macOS, a COM name on Windows |
+| `PS_APP` | `com.adobe.Photoshop` (macOS), `Photoshop.Application` (Windows) | The same for Photoshop |
 | `ADOBE_MCP_TIMEOUT` | `600` | Seconds per call before giving up |
 | `ADOBE_MCP_DEBUG` | unset | `1` = verbose logging on stderr |
 | `ADOBE_MCP_KEEP_TMP` | unset | `1` = keep the generated `.jsx` files in `$TMPDIR/adobe-mcp` |

@@ -1,13 +1,19 @@
-/** Test harness: spawns the real server against the fake osascript and talks JSON-RPC to it. */
+/** Test harness: spawns the real server against the fake osascript / powershell and talks JSON-RPC to it. */
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { FAKE_OSASCRIPT, ROOT, SAMPLE_STATE } from './helpers.mjs';
+import { FAKE_OSASCRIPT, FAKE_POWERSHELL, ROOT, SAMPLE_STATE } from './helpers.mjs';
 
-/** Spawns the real server against the fake osascript and talks JSON-RPC to it. */
+/** Spawns the real server against the fake osascript / powershell and talks JSON-RPC to it. */
 export function startServer(env = {}) {
   const child = spawn(process.execPath, [join(ROOT, 'server.mjs')], {
-    env: { ...process.env, ADOBE_MCP_OSASCRIPT: FAKE_OSASCRIPT, FAKE_AI_STATE: JSON.stringify(SAMPLE_STATE), ...env },
+    env: {
+      ...process.env,
+      ADOBE_MCP_OSASCRIPT: FAKE_OSASCRIPT,
+      ADOBE_MCP_POWERSHELL: FAKE_POWERSHELL,
+      FAKE_AI_STATE: JSON.stringify(SAMPLE_STATE),
+      ...env,
+    },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   const waiting = new Map();

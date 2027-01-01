@@ -3,15 +3,17 @@
  * Adobe MCP server entry point (stdio).
  *
  * Env:
- *   AI_APP                 Illustrator bundle id or app name (default com.adobe.illustrator)
- *   ADOBE_MCP_TIMEOUT      per-call AppleEvent timeout in seconds (default 600)
+ *   AI_APP                 Illustrator to target: bundle id or app name (macOS), COM name (Windows)
+ *   PS_APP                 the same for Photoshop
+ *   ADOBE_MCP_TIMEOUT      per-call timeout in seconds (default 600)
  *   ADOBE_MCP_OSASCRIPT    osascript binary (tests point this at a fake .mjs)
+ *   ADOBE_MCP_POWERSHELL   powershell.exe to use on Windows (tests point this at a fake .mjs)
  *   ADOBE_MCP_KEEP_TMP=1   keep composed .jsx files in the temp dir for debugging
  *   ADOBE_MCP_DEBUG=1      verbose stderr logging
  *   ADOBE_MCP_ALLOW_RUN_SCRIPT=0  hide ai_run_script (typed tools only)
  * stdout is reserved for JSON-RPC; all logs go to stderr.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadApps } from './src/apps/index.mjs';
@@ -40,6 +42,7 @@ export function startServer(env = process.env) {
   const bridge = createBridge({
     jsxDir: join(ROOT, 'jsx'),
     osascript: env.ADOBE_MCP_OSASCRIPT || 'osascript',
+    ...(env.ADOBE_MCP_POWERSHELL ? { powershell: env.ADOBE_MCP_POWERSHELL } : {}),
     timeoutSec: parseTimeout(env.ADOBE_MCP_TIMEOUT),
     keepTmp: env.ADOBE_MCP_KEEP_TMP === '1',
     log,
@@ -78,8 +81,14 @@ function installProcessHandlers(log) {
   });
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
-if (isMain) {
+/** True when this file was started directly. Windows paths can differ in letter case (c: or C:). */
+function isMain() {
+  if (!process.argv[1]) return false;
+  const [self, started] = [fileURLToPath(import.meta.url), process.argv[1]].map((p) => realpathSync.native(p));
+  return process.platform === 'win32' ? self.toLowerCase() === started.toLowerCase() : self === started;
+}
+
+if (isMain()) {
   installProcessHandlers(createLogger(process.env.ADOBE_MCP_DEBUG === '1'));
   startServer().then(() => process.exit(0));
 }

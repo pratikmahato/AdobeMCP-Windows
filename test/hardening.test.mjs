@@ -31,7 +31,7 @@ function withEnv(vars, fn) {
   });
 }
 
-const bridge = (opts = {}) => createBridge({ jsxDir: JSX_DIR, osascript: FAKE_OSASCRIPT, tmpDir: join(work, 'tmp'), ...opts });
+const bridge = (opts = {}) => createBridge({ jsxDir: JSX_DIR, osascript: FAKE_OSASCRIPT, platform: 'darwin', tmpDir: join(work, 'tmp'), ...opts });
 
 /* ---------- MCP layer ---------- */
 
@@ -130,7 +130,7 @@ test('bridge applies the per-call timeout, capped by the global one', async () =
   });
 });
 
-test('bridge writes temp scripts readable by the owner only', async () => {
+test('bridge writes temp scripts readable by the owner only', { skip: process.platform === 'win32' && 'POSIX file modes' }, async () => {
   const capture = join(work, 'argv-mode.json');
   await withEnv({ FAKE_OSA_CAPTURE: capture, FAKE_AI_STATE: JSON.stringify(SAMPLE_STATE) }, () =>
     bridge({ tmpDir: join(work, 'tmp-mode'), keepTmp: true }).call(app, 'ai_status', {}),
@@ -158,9 +158,10 @@ test('sweepStaleTmp removes old leftover scripts and keeps recent ones', async (
 
 /* ---------- whole server ---------- */
 
-test('a cancelled call that has not started never reaches Illustrator', async () => {
+test('a cancelled call that has not started never reaches Illustrator', async (t) => {
   const log = join(work, 'cancel-order.log');
   const srv = startServer({ FAKE_OSA_LOG: log, FAKE_OSA_DELAY_MS: '400' });
+  t.after(() => srv.child.kill());
   await srv.request(1, 'initialize', { protocolVersion: '2025-06-18' });
   const first = srv.request(2, 'tools/call', { name: 'ai_status', arguments: {} });
   const second = srv.request(3, 'tools/call', { name: 'ai_status', arguments: {} });
@@ -175,8 +176,9 @@ test('a cancelled call that has not started never reaches Illustrator', async ()
   assert.ok(!srv.stdoutLines.some((l) => JSON.parse(l).id === 3));
 });
 
-test('server exits cleanly on SIGTERM', async () => {
+test('server exits cleanly on SIGTERM', { skip: process.platform === 'win32' && 'Windows has no SIGTERM' }, async (t) => {
   const srv = startServer();
+  t.after(() => srv.child.kill());
   await srv.request(1, 'initialize', { protocolVersion: '2025-06-18' });
   srv.child.kill('SIGTERM');
   const { code } = await srv.exited;

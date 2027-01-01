@@ -3,7 +3,7 @@
  *
  * A tool definition is
  *   { name, description, inputSchema, annotations?, timeoutSec?, handler?(args, ctx) }
- * timeoutSec shortens the AppleEvent timeout for quick tools (never above the global limit).
+ * timeoutSec shortens the call timeout for quick tools (never above the global limit).
  * Without a handler, the tool runs the JSX function of the same name and the
  * result is returned as pretty JSON text. A handler may return MCP content
  * blocks itself (e.g. images).

@@ -14,6 +14,7 @@ import { structureTools } from './structure-tools.mjs';
 import { textTools } from './text-tools.mjs';
 
 export const ILLUSTRATOR_BUNDLE_ID = 'com.adobe.illustrator';
+export const ILLUSTRATOR_PROG_ID = 'Illustrator.Application';
 
 export const ILLUSTRATOR_JSX_FILES = Object.freeze([
   'illustrator.jsx',
@@ -86,11 +87,11 @@ function runScriptAllowed(env) {
 }
 
 /** @param {Record<string,string|undefined>} env */
-export function illustratorApp(env = {}) {
+export function illustratorApp(env = {}, platform = process.platform) {
   return Object.freeze({
     id: 'illustrator',
     label: 'Adobe Illustrator',
-    target: env.AI_APP || ILLUSTRATOR_BUNDLE_ID,
+    target: env.AI_APP || (platform === 'win32' ? ILLUSTRATOR_PROG_ID : ILLUSTRATOR_BUNDLE_ID),
     jsxFiles: ILLUSTRATOR_JSX_FILES,
     instructions: ILLUSTRATOR_INSTRUCTIONS,
     tools: runScriptAllowed(env) ? ILLUSTRATOR_TOOLS : ILLUSTRATOR_TOOLS.filter((t) => t !== runScriptTool),

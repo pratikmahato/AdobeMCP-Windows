@@ -10,6 +10,8 @@ export const ErrorCodes = Object.freeze({
   SCRIPT_ERROR: 'script_error',
   LOADER_ERROR: 'loader_error',
   OSASCRIPT_FAILED: 'osascript_failed',
+  COM_FAILED: 'com_failed',
+  APP_BUSY: 'app_busy',
   BAD_RESPONSE: 'bad_response',
   CONFIG: 'config',
   CANCELLED: 'cancelled',

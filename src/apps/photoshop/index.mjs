@@ -11,6 +11,7 @@ import { objectSchema } from './schemas.mjs';
 import { textTools } from './text-tools.mjs';
 
 export const PHOTOSHOP_BUNDLE_ID = 'com.adobe.Photoshop';
+export const PHOTOSHOP_PROG_ID = 'Photoshop.Application';
 
 export const PHOTOSHOP_JSX_FILES = Object.freeze([
   'photoshop.jsx',
@@ -60,11 +61,11 @@ function runScriptAllowed(env) {
 }
 
 /** @param {Record<string,string|undefined>} env */
-export function photoshopApp(env = {}) {
+export function photoshopApp(env = {}, platform = process.platform) {
   return Object.freeze({
     id: 'photoshop',
     label: 'Adobe Photoshop',
-    target: env.PS_APP || PHOTOSHOP_BUNDLE_ID,
+    target: env.PS_APP || (platform === 'win32' ? PHOTOSHOP_PROG_ID : PHOTOSHOP_BUNDLE_ID),
     jsxFiles: PHOTOSHOP_JSX_FILES,
     instructions: PHOTOSHOP_INSTRUCTIONS,
     tools: runScriptAllowed(env) ? PHOTOSHOP_TOOLS : PHOTOSHOP_TOOLS.filter((t) => t !== runScriptTool),
