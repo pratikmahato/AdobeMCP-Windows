@@ -62,7 +62,8 @@ git clone https://github.com/pratikmahato/AdobeMCP-Windows.git
 ```
 
 Without git, use **Code → Download ZIP** on the GitHub page and unzip it into a folder you will keep. Then follow
-[Windows](#windows) or [macOS](#macos).
+[Windows](#windows) or [macOS](#macos). To use an AI app other than Claude, see
+[Other AI apps](#other-ai-apps).
 
 **Before you start:** the server runs on your computer with your permissions, and the `*_run_script` tools can run any
 script inside the Adobe apps. Keep Claude's approval prompts on for them, or hide them with
@@ -173,6 +174,39 @@ Other errors you might see:
 | Illustrator not found (`-1728` / `-10814`) | Not installed, or a different version. Set `AI_APP` (see below). |
 | Timed out (`-1712`) | A call took longer than `ADOBE_MCP_TIMEOUT`. The script may still be running inside Illustrator. |
 | Illustrator quit (`-600` / `-609`) | Illustrator crashed or was closed during a call. Call again; it relaunches. |
+
+## Other AI apps
+
+The server speaks standard MCP over stdio, so any AI app that can start a **local** MCP server on your computer should
+be able to use it. It has only been tested with Claude; the steps below follow each app's own documentation. If you
+try one, please [tell us how it went](https://github.com/pratikmahato/AdobeMCP-Windows/issues/new/choose).
+
+The examples use Windows paths. On macOS, use the paths from the [macOS](#macos) section.
+
+**ChatGPT desktop app** ([documentation](https://learn.chatgpt.com/docs/extend/mcp)): open *Settings → MCP servers →
+Add server*, choose **STDIO**, and enter:
+
+- Name: `adobe`
+- Command: `C:\Program Files\nodejs\node.exe`
+- Argument: `C:\path\to\AdobeMCP-Windows\server.mjs`
+
+Save and select *Restart*. Codex CLI shares the same configuration, which you can also edit in `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.adobe]
+command = 'C:\Program Files\nodejs\node.exe'
+args = ['C:\path\to\AdobeMCP-Windows\server.mjs']
+```
+
+**Google Antigravity** ([documentation](https://antigravity.google/docs/mcp/)): add the same `mcpServers` entry as for
+the Claude desktop app to `~/.gemini/config/mcp_config.json`. In the app, *Plugins → Installed → Copy Config File Path*
+gives you the file's location.
+
+**Websites and phone apps** (chatgpt.com, the Gemini app and similar) only connect to servers with a public web
+address, so they cannot use this one. Do not put this server on the internet to get around that: it can run scripts
+and change files on your computer.
+
+Keep the app's approval prompts on, and let only one AI app work on a document at a time.
 
 ## Environment variables
 
