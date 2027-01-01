@@ -104,8 +104,8 @@ InDesign:
 
 ### Windows
 
-Windows support is new. On Windows 11 the full live test suite passes with Illustrator 30.1. Photoshop 27.0
-has only had its connection checked, and the InDesign tools have not been run in InDesign yet.
+Windows support is new. On Windows 11 the full live test suite passes with Illustrator 30.1 and InDesign 21.4.
+Photoshop 27.0 has only had its connection checked.
 
 Requirements: Windows 10 or 11, the 2026 apps, and Node 20 or newer. Windows PowerShell 5.1, which the server uses,
 comes with Windows. Run Claude and the Adobe apps as the same normal user: Windows blocks the connection when only
@@ -328,8 +328,8 @@ Notes:
 
 ## InDesign
 
-For newsletters, brochures, magazines and books. **New: these tools have not yet been run in a real InDesign, on Windows
-or macOS.** Positions and sizes are **mm from the top-left of the page, y down**; type sizes and strokes are pt. Pages are
+For newsletters, brochures, magazines and books. The live test suite passes in InDesign 21.4
+on Windows 11; macOS has not been tried yet. Positions and sizes are **mm from the top-left of the page, y down**; type sizes and strokes are pt. Pages are
 counted from 1. Colours are `"#RRGGBB"`, `"cmyk(c,m,y,k)"` or `"swatch:Name"`; pure black becomes 100% K.
 
 | Tool | What it does |

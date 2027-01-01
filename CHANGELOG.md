@@ -11,7 +11,7 @@ Adobe InDesign support: 22 `id_*` tools for newsletters, brochures and other mul
 - Output: `id_preview`, `id_export` (PNG/JPG), `id_export_pdf` (presets, bleed, crop marks), `id_run_script`.
 - Positions are mm from the page's top-left. Every `id_*` call that changes a document is one undo step, and a call that
   fails halfway is undone. New `ID_APP` variable and `npm run test:live:id`.
-- Not yet run in a real InDesign.
+- The live suite passes in InDesign 21.4 on Windows 11. Not yet tried on macOS.
 
 Windows support for the existing Illustrator and Photoshop tools.
 
