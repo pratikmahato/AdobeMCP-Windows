@@ -22,8 +22,9 @@ export function createFakeGlobals(state = {}) {
       saved: d.saved ?? true,
       documentColorSpace: d.cmyk ? DocumentColorSpace.CMYK : DocumentColorSpace.RGB,
       get fullName() {
+        if (d.inventedPath) return { fsName: d.inventedPath, exists: false }; // Windows, never saved
         if (!d.path) throw new Error('document has not been saved');
-        return { fsName: d.path };
+        return { fsName: d.path, exists: true };
       },
       artboards,
     };

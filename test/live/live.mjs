@@ -2,7 +2,8 @@
  * Live test suite against the real Illustrator, through the real MCP server.
  *   npm run test:live            (Illustrator must be installed; it will be launched)
  * Creates its own documents and closes them without saving; other open
- * documents are left alone. Exit code 1 if any check fails.
+ * documents are left alone. Every close names its document, so switching documents
+ * mid-run cannot discard someone's work. Exit code 1 if any check fails.
  */
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,6 +15,8 @@ import { pickFont, startClient } from '../../scripts/lib/mcp-client.mjs';
 const work = mkdtempSync(join(tmpdir(), 'adobe-mcp-live-'));
 const assets = writePlaceholderAssets(work);
 const failures = [];
+/** The first is macOS only, the others come with Windows. */
+const HEAVY_FONTS = ['avenir next heavy', 'arial black', 'arial bold'];
 const near = (a, b, tol = 0.6) => Math.abs(a - b) <= tol;
 
 function check(label, cond, detail = '') {
@@ -128,10 +131,10 @@ async function exportsAndFiles(c) {
   await c.must('ai_save', { path: aiPath });
   await c.must('ai_save', { path: join(work, 'out/LiveSuite.pdf') });
   check('save .ai and .pdf', existsSync(aiPath) && existsSync(join(work, 'out/LiveSuite.pdf')));
-  await c.must('ai_close', {});
+  await c.must('ai_close', { document: 'LiveSuite.pdf' });
   const op = await c.must('ai_open', { path: aiPath });
   check('reopen keeps artboards', op.artboards.length === 2 && op.artboards[1].name === 'Story');
-  await c.must('ai_close', {});
+  await c.must('ai_close', { document: op.name });
 }
 
 async function capabilities(c) {
@@ -146,7 +149,8 @@ async function capabilities(c) {
   check('closed path box', near(tri.x, 500) && near(tri.y, 60) && near(tri.w, 200) && near(tri.h, 200), JSON.stringify(tri));
   const open = await c.must('ai_add_shape', { shape: 'path', vertices: [[60, 400], [300, 450]], stroke: '#FFFFFF', stroke_width: 4, name: 'Open' });
   check('open path uses stroke', open.stroke === '#ffffff' && open.fill === 'none', JSON.stringify(open));
-  await c.must('ai_add_text', { text: 'NEON', x: 60, y: 500, size: 120, color: '#FFFFFF', font: 'AvenirNext-Heavy', name: 'Neon' });
+  const heavy = await pickFont(c, HEAVY_FONTS, 'MyriadPro-Bold');
+  await c.must('ai_add_text', { text: 'NEON', x: 60, y: 500, size: 120, color: '#FFFFFF', font: heavy, name: 'Neon' });
   const live = await c.callTool('ai_set_item', { item: 'Neon', fill: grad });
   check('gradient on live text explains outline', live.isError && /outline: true/.test(live.text), live.text);
   const out = await c.must('ai_set_item', { item: 'Neon', outline: true, fill: grad, glow: { color: '#FF2BD6', radius: 16 } });
@@ -155,14 +159,14 @@ async function capabilities(c) {
   check('shadow helper created', typeof sh.shadow_id === 'string', JSON.stringify(sh));
   const names = (await c.must('ai_get_document_info', {})).items.map((i) => i.name);
   check('effect copies are named', names.includes('Neon glow') && names.includes('GradRect shadow'), names.join(','));
-  const runs = await c.must('ai_add_text', { text: 'GO V5', x: 60, y: 760, size: 60, color: '#FFFFFF', font: 'AvenirNext-Bold', runs: [{ start: 0, length: 2, color: '#FF0000' }, { match: 'V5', size: 90 }], name: 'Runs' });
+  const runs = await c.must('ai_add_text', { text: 'GO V5', x: 60, y: 760, size: 60, color: '#FFFFFF', font: heavy, runs: [{ start: 0, length: 2, color: '#FF0000' }, { match: 'V5', size: 90 }], name: 'Runs' });
   check('text runs restyle parts', runs.color === '#ff0000' && runs.h > 70, JSON.stringify(runs));
   const cp = await c.must('ai_copy_items', { from_document: 'LiveSource', items: ['Logo'], x: 40, y: 900 });
   const logo = cp.items[0];
   check('copy_items from another document', near(logo.x, 40) && near(logo.y, 900) && near(logo.w, 120) && logo.fill === '#ffc20e', JSON.stringify(cp));
   const sw = await c.must('ai_open', { document: 'LiveSource' });
   check('ai_open switches to an open document', sw.name === 'LiveSource', sw.name);
-  await c.must('ai_close', {});
+  await c.must('ai_close', { document: 'LiveSource' });
   await c.must('ai_close', { document: 'LiveCaps' });
 }
 
@@ -238,7 +242,8 @@ async function distortTraceAndPdf(c) {
   check('pucker keeps item', pk.name === 'Pucker' && pk.type === 'path', JSON.stringify(pk));
   await star('Bloat', 4);
   await c.must('ai_distort', { item: 'Bloat', effect: 'pucker_bloat', amount: 60 });
-  await c.must('ai_add_text', { text: 'V5', x: 40, y: 700, size: 120, color: '#FFC20E', font: 'AvenirNext-Heavy', name: 'Deep' });
+  const heavy = await pickFont(c, HEAVY_FONTS, 'MyriadPro-Bold');
+  await c.must('ai_add_text', { text: 'V5', x: 40, y: 700, size: 120, color: '#FFC20E', font: heavy, name: 'Deep' });
   const ex = await c.must('ai_distort', { item: 'Deep', effect: 'extrude', depth: 16, angle: 45 });
   check('extrude', typeof ex.extrude_id === 'string', JSON.stringify(ex));
   const ew = await c.must('ai_distort', { item: 'Twirl', effect: 'warp', style: 'flag', amount: 40, expand: true });
@@ -260,7 +265,7 @@ async function distortTraceAndPdf(c) {
   check('print pdf (cmyk via PDF/X-1a)', existsSync(pdfPath) && readFileSync(pdfPath).subarray(0, 4).toString() === '%PDF' && pdf.preset === '[PDF/X-1a:2001]', JSON.stringify(pdf));
   const again = await c.callTool('ai_export_pdf', { path: pdfPath });
   check('pdf no-clobber', again.isError && /overwrite/.test(again.text), again.text);
-  await c.must('ai_close', {});
+  await c.must('ai_close', { document: pdf.document });
 }
 
 async function qrCodes(c) {
@@ -279,7 +284,7 @@ async function qrCodes(c) {
   const png = join(work, 'out/qr.png');
   await c.must('ai_export', { path: png, width: 1600 });
   check('qr export', existsSync(png) && dims(png) === '1600x800', existsSync(png) ? dims(png) : 'missing');
-  await c.must('ai_close', {});
+  await c.must('ai_close', { document: 'LiveQR' });
 }
 
 async function main() {
@@ -297,7 +302,7 @@ async function main() {
     await qrCodes(c);
     const cm = await c.must('ai_new_document', { width: 595, height: 842, color_mode: 'cmyk' });
     check('cmyk document', cm.colorSpace === 'cmyk');
-    await c.must('ai_close', {});
+    await c.must('ai_close', { document: cm.name });
   } catch (err) {
     failures.push(`crashed: ${err.message}`);
     console.error(err);

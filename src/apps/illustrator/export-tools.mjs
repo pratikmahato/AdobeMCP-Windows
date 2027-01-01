@@ -48,7 +48,7 @@ const exportPdf = {
     'Export a print-ready PDF: chosen artboards (0-based; default all), an Adobe PDF preset (default ' +
     '"[High Quality Print]"; "[PDF/X-4:2008]" for printers), bleed and crop marks. cmyk: true converts colours to CMYK ' +
     'by using the "[PDF/X-1a:2001]" preset. ' +
-    'list_presets: true lists the presets. Illustrator then treats the PDF as the document\'s file (the result says how ' +
+    'list_presets: true lists the presets. Illustrator may then treat the PDF as the document\'s file (the result says so and how ' +
     'to switch back). An existing file is only replaced with overwrite: true.',
   inputSchema: objectSchema({
     path: filePath('Output .pdf file'),
