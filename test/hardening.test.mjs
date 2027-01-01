@@ -31,7 +31,7 @@ function withEnv(vars, fn) {
   });
 }
 
-const bridge = (opts = {}) => createBridge({ jsxDir: JSX_DIR, osascript: FAKE_OSASCRIPT, tmpDir: join(work, 'tmp'), ...opts });
+const bridge = (opts = {}) => createBridge({ jsxDir: JSX_DIR, osascript: FAKE_OSASCRIPT, platform: 'darwin', tmpDir: join(work, 'tmp'), ...opts });
 
 /* ---------- MCP layer ---------- */
 
@@ -130,7 +130,7 @@ test('bridge applies the per-call timeout, capped by the global one', async () =
   });
 });
 
-test('bridge writes temp scripts readable by the owner only', async () => {
+test('bridge writes temp scripts readable by the owner only', { skip: process.platform === 'win32' && 'POSIX file modes' }, async () => {
   const capture = join(work, 'argv-mode.json');
   await withEnv({ FAKE_OSA_CAPTURE: capture, FAKE_AI_STATE: JSON.stringify(SAMPLE_STATE) }, () =>
     bridge({ tmpDir: join(work, 'tmp-mode'), keepTmp: true }).call(app, 'ai_status', {}),
@@ -175,7 +175,7 @@ test('a cancelled call that has not started never reaches Illustrator', async ()
   assert.ok(!srv.stdoutLines.some((l) => JSON.parse(l).id === 3));
 });
 
-test('server exits cleanly on SIGTERM', async () => {
+test('server exits cleanly on SIGTERM', { skip: process.platform === 'win32' && 'Windows has no SIGTERM' }, async () => {
   const srv = startServer();
   await srv.request(1, 'initialize', { protocolVersion: '2025-06-18' });
   srv.child.kill('SIGTERM');

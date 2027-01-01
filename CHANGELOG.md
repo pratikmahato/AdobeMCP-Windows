@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+Windows support for the existing Illustrator and Photoshop tools.
+
+- On Windows the bridge runs scripts through COM, started by `src/windows/run-jsx.ps1` in Windows PowerShell 5.1.
+- File arguments accept Windows drive, network and `~\` paths when the server runs on Windows.
+- Windows error messages for a missing, busy or closed app, and for apps running as administrator.
+- `AI_APP` / `PS_APP` take COM names on Windows. New `ADOBE_MCP_POWERSHELL` variable.
+- Live tests read image sizes in Node instead of using `sips`.
+
 ## 1.2.0 (2026-11-15)
 
 Adobe Photoshop support: 23 `ps_*` tools in the same server, next to the Illustrator ones.

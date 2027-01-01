@@ -46,7 +46,7 @@ async function pickFonts(c) {
   return {
     bold: await pickFont(c, ['helvetica neue bold', 'arial bold'], 'MyriadPro-Bold'),
     regular: await pickFont(c, ['helvetica neue', 'arial'], 'MyriadPro-Regular'),
-    nepali: await pickFont(c, ['kohinoor devanagari semibold', 'kohinoor devanagari', 'devanagari'], null),
+    nepali: await pickFont(c, ['kohinoor devanagari semibold', 'kohinoor devanagari', 'devanagari', 'nirmala'], null),
   };
 }
 

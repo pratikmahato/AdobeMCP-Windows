@@ -11,7 +11,9 @@ import { BridgeError, ErrorCodes } from '../errors.mjs';
 import { textContent } from '../tools.mjs';
 
 export const COLOR_PATTERN = '^#?([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$';
-export const PATH_PATTERN = '^(/|~/)';
+/** Absolute paths: /x and ~/x on macOS; C:\x, C:/x, \\server\share, ~\x and ~/x on Windows. */
+export const pathPatternFor = (platform) => (platform === 'win32' ? '^([A-Za-z]:[\\\\/]|\\\\\\\\[^\\\\]|~[\\\\/])' : '^(/|~/)');
+export const PATH_PATTERN = pathPatternFor(process.platform);
 export const PREVIEW_DEFAULT_SIZE = 800;
 
 export const px = (description, extra = {}) => ({ type: 'number', description: `${description} (px)`, ...extra });
@@ -26,7 +28,7 @@ export const color = (description, extra = {}) => ({
 export const filePath = (description) => ({
   type: 'string',
   pattern: PATH_PATTERN,
-  description: `${description}. Absolute path (may start with ~/).`,
+  description: `${description}. Absolute path${process.platform === 'win32' ? ', e.g. C:\\Designs\\post.png' : ''} (may start with ~/).`,
 });
 
 export const overwrite = {
@@ -40,7 +42,7 @@ export function objectSchema(properties, required = []) {
 }
 
 function expandHome(p) {
-  return typeof p === 'string' && p.startsWith('~/') ? `${homedir()}${p.slice(1)}` : p;
+  return typeof p === 'string' && /^~[\\/]/.test(p) ? join(homedir(), p.slice(2)) : p;
 }
 
 /** Returns a copy of args with ~/ expanded in the given path keys. */

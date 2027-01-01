@@ -4,10 +4,10 @@
  * Creates its own documents and closes them without saving; other open
  * documents are left alone. Exit code 1 if any check fails.
  */
-import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { imageSize } from '../../scripts/lib/image-size.mjs';
 import { writePlaceholderAssets } from '../../scripts/lib/assets.mjs';
 import { pickFont, startClient } from '../../scripts/lib/mcp-client.mjs';
 
@@ -22,8 +22,8 @@ function check(label, cond, detail = '') {
 }
 
 function dims(path) {
-  const out = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', path]).toString();
-  return `${out.match(/pixelWidth: (\d+)/)[1]}x${out.match(/pixelHeight: (\d+)/)[1]}`;
+  const { width, height } = imageSize(path);
+  return `${width}x${height}`;
 }
 
 async function shapesAndText(c) {
@@ -46,7 +46,7 @@ async function shapesAndText(c) {
   const right = await c.must('ai_add_text', { text: 'Right', x: 1020, y: 460, size: 40, align: 'right' });
   check('point text right anchor', near(right.x + right.w, 1020), JSON.stringify(right));
 
-  const dev = await pickFont(c, ['kohinoor devanagari semibold', 'devanagari'], null);
+  const dev = await pickFont(c, ['kohinoor devanagari semibold', 'devanagari', 'nirmala'], null);
   const nepali = 'भर्ना खुला छ — बोस्टन इन्टरनेशनल कलेज';
   const ne = await c.must('ai_add_text', { text: nepali, x: 540, y: 540, size: 44, align: 'center', font: dev, name: 'Nepali' });
   check('Devanagari round-trip', ne.text === nepali && ne.font === dev, JSON.stringify(ne));

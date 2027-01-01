@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { after, test } from 'node:test';
 import { BridgeError, ErrorCodes } from '../src/errors.mjs';
 import {
@@ -37,7 +37,7 @@ function withEnv(vars, fn) {
 }
 
 function bridge(opts = {}) {
-  return createBridge({ jsxDir: JSX_DIR, osascript: FAKE_OSASCRIPT, tmpDir: join(work, 'tmp'), ...opts });
+  return createBridge({ jsxDir: JSX_DIR, osascript: FAKE_OSASCRIPT, platform: 'darwin', tmpDir: join(work, 'tmp'), ...opts });
 }
 
 test('loader contains no characters that need AppleScript escaping', () => {
@@ -141,7 +141,7 @@ test('bridge writes the temp script with a UTF-8 BOM and cleans it up', async ()
 
   await withEnv({ FAKE_OSA_CAPTURE: capture }, () => bridge({ tmpDir: tmp }).call(app, 'ai_status', {}));
   const second = JSON.parse(readFileSync(capture, 'utf8')).at(-1);
-  assert.ok(!readdirSync(tmp).includes(second.split('/').at(-1)));
+  assert.ok(!readdirSync(tmp).includes(basename(second)));
 });
 
 test('bridge maps script errors to the jsx line', async () => {

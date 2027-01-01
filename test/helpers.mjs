@@ -8,6 +8,7 @@ import { ILLUSTRATOR_JSX_FILES } from '../src/apps/illustrator/index.mjs';
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const JSX_DIR = join(ROOT, 'jsx');
 export const FAKE_OSASCRIPT = join(ROOT, 'test', 'fixtures', 'fake-osascript.mjs');
+export const FAKE_POWERSHELL = join(ROOT, 'test', 'fixtures', 'fake-powershell.mjs');
 
 export function readJsx(name) {
   return readFileSync(join(JSX_DIR, name), 'utf8');

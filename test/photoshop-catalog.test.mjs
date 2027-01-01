@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { loadApps } from '../src/apps/index.mjs';
 import { PHOTOSHOP_JSX_FILES, PHOTOSHOP_TOOLS, photoshopApp } from '../src/apps/photoshop/index.mjs';
@@ -52,7 +54,7 @@ test('typical ps_ calls validate and nested effect defaults are filled in', () =
     ps_layer_style: { layer: 'Headline', drop_shadow: {}, gradient_overlay: { stops: [{ color: '#000000' }, { color: '#FFFFFF' }] } },
     ps_adjust: { type: 'hue_saturation', layer: 'Photo', saturation: -30 },
     ps_filter: { layer: 'Photo', filter: 'gaussian_blur', radius: 8 },
-    ps_export: { path: '/tmp/post.jpg', width: 1080, quality: 90 },
+    ps_export: { path: join(tmpdir(), 'post.jpg'), width: 1080, quality: 90 },
   };
   for (const [name, args] of Object.entries(samples)) {
     assert.deepEqual(validate(byName[name].inputSchema, args), [], name);
