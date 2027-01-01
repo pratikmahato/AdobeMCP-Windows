@@ -447,6 +447,7 @@ Another app is added the same way: a `jsx/<app>*.jsx` runtime and a `src/apps/<a
 | `npm run test:live:ps` | Photoshop | Every `ps_*` tool; set `PS_LIVE_SUBJECT_PHOTO` to a photo of a person, animal or object to include Remove Background |
 | `npm run test:live:id` | InDesign | Every `id_*` tool, in its own document |
 | `npm run demo` | yes | End-to-end admission post + story export |
+| `npm run demo:id` | InDesign | Builds a four-page English and Nepali newsletter and its PDFs |
 
 ## License
 
