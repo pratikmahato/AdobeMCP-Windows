@@ -8,7 +8,9 @@ Windows support for the existing Illustrator and Photoshop tools.
 - File arguments accept Windows drive, network and `~\` paths when the server runs on Windows.
 - Windows error messages for a missing, busy or closed app, and for apps running as administrator.
 - `AI_APP` / `PS_APP` take COM names on Windows. New `ADOBE_MCP_POWERSHELL` variable.
-- Live tests read image sizes in Node instead of using `sips`.
+- An Illustrator document that was never saved no longer reports a made-up path on Windows, so saving it without a
+  path gives a clear error instead of aiming at the Windows system folder.
+- Live tests use fonts that Windows has, close documents by name, and read image sizes in Node instead of using `sips`.
 
 ## 1.2.0 (2026-11-15)
 

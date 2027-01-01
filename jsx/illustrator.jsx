@@ -89,9 +89,12 @@ function __colorSpaceName(doc) {
   return doc.documentColorSpace === DocumentColorSpace.CMYK ? 'cmyk' : 'rgb';
 }
 
+/* Illustrator for Windows invents a path (e.g. C:/Windows/system32/Name) for a document that was
+   never saved instead of throwing, so the file must really exist. */
 function __docPath(doc) {
   try {
-    return doc.fullName.fsName;
+    var file = doc.fullName;
+    return file.exists ? file.fsName : null;
   } catch (e) {
     return null; /* never saved */
   }

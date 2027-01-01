@@ -145,6 +145,15 @@ test('ai_status summarises documents and artboards', () => {
   assert.equal(second.active, false);
 });
 
+test('a path Illustrator for Windows invents for an unsaved document is not reported or saved to', () => {
+  const documents = [{ name: 'LiveCaps', saved: false, inventedPath: 'C:\\Windows\\system32\\LiveCaps', artboards: [{ name: 'A', rect: [0, 100, 100, 0] }] }];
+  const ctx = loadJsx(ALL_JSX, { documents });
+  assert.equal(JSON.parse(run(ctx, '__run(function(){ return ai_status({}); })')).result.documents[0].path, null);
+  const save = JSON.parse(run(ctx, '__run(function(){ return ai_save({}); })'));
+  assert.equal(save.ok, false);
+  assert.match(save.message, /never been saved/);
+});
+
 test('ai_status leaves artboards of inactive documents unreported (Illustrator returns the active ones)', () => {
   const ctx = loadJsx(ALL_JSX, SAMPLE_STATE);
   const second = JSON.parse(run(ctx, '__run(function(){ return ai_status({}); })')).result.documents[1];
