@@ -62,7 +62,7 @@ git clone https://github.com/pratikmahato/AdobeMCP-Windows.git
 ```
 
 Without git, use **Code → Download ZIP** on the GitHub page and unzip it into a folder you will keep. Then follow
-[Windows](#windows) or [macOS](#macos).
+[Windows](#windows) or [macOS](#macos). For ChatGPT, Codex or Gemini CLI, see [Other AI apps](#other-ai-apps).
 
 **Before you start:** the server runs on your computer with your permissions, and the `*_run_script` tools can run any
 script inside the Adobe apps. Keep Claude's approval prompts on for them, or hide them with
@@ -173,6 +173,38 @@ Other errors you might see:
 | Illustrator not found (`-1728` / `-10814`) | Not installed, or a different version. Set `AI_APP` (see below). |
 | Timed out (`-1712`) | A call took longer than `ADOBE_MCP_TIMEOUT`. The script may still be running inside Illustrator. |
 | Illustrator quit (`-600` / `-609`) | Illustrator crashed or was closed during a call. Call again; it relaunches. |
+
+## Other AI apps
+
+MCP is an open standard, so the server isn't tied to Claude. The other app must be able to start a **local (stdio)**
+MCP server on the computer that runs the Adobe apps. **Only Claude has been tested so far.** The steps below follow each
+app's own documentation; please [open an issue](https://github.com/pratikmahato/AdobeMCP-Windows/issues) to say
+whether they work for you.
+
+| App | Local server |
+| --- | --- |
+| Claude Code, Claude desktop app | Yes, tested |
+| ChatGPT desktop app, Codex | [Documented](https://learn.chatgpt.com/docs/extend/mcp), not tested here |
+| Gemini CLI | [Documented](https://geminicli.com/docs/tools/mcp-server.md), not tested here |
+| ChatGPT on the web | No, it uses remote servers |
+
+**ChatGPT desktop app and Codex** share `~/.codex/config.toml`. Add this, then restart the app. Codex stops a tool call
+after 60 seconds by default, which is short for large files, so this raises the limit:
+
+```toml
+[mcp_servers.adobe]
+command = 'C:\Program Files\nodejs\node.exe'
+args = ['C:\path\to\AdobeMCP-Windows\server.mjs']
+tool_timeout_sec = 600
+```
+
+**Gemini CLI** reads `~/.gemini/settings.json`. Add the same `mcpServers` entry as for the Claude desktop app, and merge
+it with any settings already there.
+
+On macOS, use the `node` and `server.mjs` paths from [macOS](#macos).
+
+Don't put this server on a public web address to reach an app that only accepts remote servers. It can run scripts and
+change files with your permissions. Whichever app you use, keep its approval prompts on.
 
 ## Environment variables
 
