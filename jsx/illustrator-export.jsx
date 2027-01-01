@@ -167,6 +167,7 @@ function __printPdfOptions(doc, a, preset) {
   for (var i = 0; i < known.length; i++) if (known[i] === preset) found = true;
   if (!found) __fail('Unknown PDF preset "' + preset + '". Available: ' + known.join(', '));
   var opts = new PDFSaveOptions();
+  opts.viewAfterSaving = false; /* otherwise the PDF viewer opens it and locks the file */
   opts.pDFPreset = preset;
   opts.preserveEditability = false;
   if (a.artboards && a.artboards.length) opts.artboardRange = __artboardRange(doc, a.artboards);

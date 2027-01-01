@@ -12,6 +12,7 @@ Windows support for the existing Illustrator and Photoshop tools.
   path gives a clear error instead of aiming at the Windows system folder.
 - `ai_add_text` and `ps_add_text` check the font first, so a missing font no longer leaves stray text behind.
 - `ai_export_pdf` reports the open document's name and whether Illustrator switched it to the PDF.
+- Saved and exported PDFs no longer open in the PDF viewer, which locked the file on Windows.
 - Live tests use fonts that Windows has, close documents by name, and read image sizes in Node instead of using `sips`.
 
 ## 1.2.0 (2026-11-15)
