@@ -1,7 +1,7 @@
 /**
  * Bridge: Node -> app -> ExtendScript.
- *   macOS:   osascript -> AppleScript `do javascript`
- *   Windows: powershell.exe -> COM `DoJavaScript` (src/windows/)
+ *   macOS:   osascript -> AppleScript `do javascript` (InDesign: `do script`)
+ *   Windows: powershell.exe -> COM `DoJavaScript` (InDesign: `DoScript`), see src/windows/
  *
  * For each call we compose  common.jsx + <app>.jsx + `var ARGS = …;` + `__run(…)`,
  * write it to a temp file with a UTF-8 BOM, and ask the app to run a tiny loader
@@ -44,16 +44,22 @@ export function tellTarget(target) {
 }
 
 /** osascript argv. The temp file path is the single run-handler argument. */
-export function buildOsascriptArgs(target, timeoutSec, filePath) {
+export function buildOsascriptArgs(target, timeoutSec, filePath, command = `do javascript "${LOADER}"`) {
   return [
     '-e', 'on run argv',
     '-e', `with timeout of ${Math.round(timeoutSec)} seconds`,
-    '-e', `tell ${tellTarget(target)} to do javascript "${LOADER}" with arguments {item 1 of argv}`,
+    '-e', `tell ${tellTarget(target)} to ${command} with arguments {item 1 of argv}`,
     '-e', 'end timeout',
     '-e', 'end run',
     filePath,
   ];
 }
+
+/** InDesign names the command differently from Illustrator and Photoshop on both platforms. */
+const SCRIPT_COMMANDS = Object.freeze({
+  do_javascript: { mac: `do javascript "${LOADER}"`, windows: 'DoJavaScript' },
+  do_script: { mac: `do script "${LOADER}" language javascript`, windows: 'DoScript' },
+});
 
 /** JSON that is also a valid ES3 literal (U+2028/2029 are line terminators in ES3). */
 export function toJsLiteral(value) {
@@ -199,11 +205,13 @@ function effectiveTimeout(globalSec, requestedSec) {
   return Number.isFinite(requestedSec) && requestedSec > 0 ? Math.min(requestedSec, globalSec) : globalSec;
 }
 
+const scriptCommand = (app) => SCRIPT_COMMANDS[app.scriptCommand ?? 'do_javascript'];
+
 /** How each platform starts a script: command, argv, hard kill limit and error wording. */
 function macTransport(osascript) {
   return {
     command: osascript,
-    args: (target, timeoutSec, file) => buildOsascriptArgs(target, timeoutSec, file),
+    args: (app, timeoutSec, file) => buildOsascriptArgs(app.target, timeoutSec, file, scriptCommand(app).mac),
     killSec: (timeoutSec) => timeoutSec + KILL_GRACE_SEC,
     classify: classifyOsascriptError,
   };
@@ -212,7 +220,7 @@ function macTransport(osascript) {
 function windowsTransport(powershell) {
   return {
     command: powershell,
-    args: (target, _timeoutSec, file) => buildPowershellArgs(target, LOADER, file),
+    args: (app, _timeoutSec, file) => buildPowershellArgs(app.target, LOADER, file, scriptCommand(app).windows),
     killSec: (timeoutSec) => timeoutSec,
     classify: classifyComError,
   };
@@ -264,7 +272,7 @@ export function createBridge({
 
     const started = Date.now();
     try {
-      const argv = transport.args(app.target, callTimeout, file);
+      const argv = transport.args(app, callTimeout, file);
       const { error, stdout, stderr } = await runHelper(transport.command, argv, transport.killSec(callTimeout) * 1000);
       log('debug', `${fnName} took ${Date.now() - started} ms`);
       if (error) {

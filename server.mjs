@@ -5,6 +5,7 @@
  * Env:
  *   AI_APP                 Illustrator to target: bundle id or app name (macOS), COM name (Windows)
  *   PS_APP                 the same for Photoshop
+ *   ID_APP                 the same for InDesign
  *   ADOBE_MCP_TIMEOUT      per-call timeout in seconds (default 600)
  *   ADOBE_MCP_OSASCRIPT    osascript binary (tests point this at a fake .mjs)
  *   ADOBE_MCP_POWERSHELL   powershell.exe to use on Windows (tests point this at a fake .mjs)

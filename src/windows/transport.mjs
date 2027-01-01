@@ -22,7 +22,7 @@ export function defaultPowershell(env = process.env) {
 }
 
 /** powershell.exe argv. Every value is its own argument after -File, so none is parsed as code. */
-export function buildPowershellArgs(progId, loader, filePath) {
+export function buildPowershellArgs(progId, loader, filePath, method = 'DoJavaScript') {
   if (typeof progId !== 'string' || !PROG_ID_RE.test(progId)) {
     throw new BridgeError(
       ErrorCodes.CONFIG,
@@ -33,6 +33,7 @@ export function buildPowershellArgs(progId, loader, filePath) {
     '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
     '-File', RUNNER_PS1,
     '-ProgId', progId,
+    '-Method', method,
     '-Loader', loader,
     '-ScriptPath', filePath,
   ];

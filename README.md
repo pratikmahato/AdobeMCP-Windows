@@ -5,12 +5,13 @@
 ![macOS](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)
 ![Illustrator 2026](https://img.shields.io/badge/Adobe%20Illustrator-2026-FF9A00)
 ![Photoshop 2026](https://img.shields.io/badge/Adobe%20Photoshop-2026-31A8FF)
+![InDesign 2026](https://img.shields.io/badge/Adobe%20InDesign-2026-FF3366)
 
-A local, zero-dependency [MCP](https://modelcontextprotocol.io) server that lets Claude drive **Adobe Illustrator 2026**
-and **Adobe Photoshop 2026** on macOS and Windows: build social posts, posters and banners, fill templates, edit photos, make size
+A local, zero-dependency [MCP](https://modelcontextprotocol.io) server that lets Claude drive **Adobe Illustrator 2026**,
+**Adobe Photoshop 2026** and **Adobe InDesign 2026** on macOS and Windows: build social posts, posters and banners, fill templates, edit photos, make size
 variants, look at the result, and export.
 
-**52 tools**: 29 for Illustrator (`ai_*`) and 23 for Photoshop (`ps_*`).
+**74 tools**: 29 for Illustrator (`ai_*`), 23 for Photoshop (`ps_*`) and 22 for InDesign (`id_*`).
 
 Illustrator:
 - documents, artboards and layers;
@@ -37,9 +38,16 @@ Photoshop:
 - one undo step per tool call;
 - live previews, PNG/JPG export, PSD/TIFF/PDF save.
 
+InDesign:
+- multi-page documents, facing pages, margins, columns, bleed, page numbers;
+- text frames that flow across pages, paragraph and character styles, Nepali support;
+- tables, shapes, images with text wrap;
+- one undo step per tool call;
+- live page previews and print PDFs with bleed and crop marks.
+
 - No npm packages: plain Node ≥ 20 (tested on Node 24.22.1, Apple Silicon).
-- Talks to Illustrator and Photoshop through their public scripting interface: AppleScript `do javascript` on macOS,
-  COM `DoJavaScript` on Windows, both running ExtendScript. Nothing inside the app bundles or Adobe folders is installed or modified.
+- Talks to the apps through their public scripting interface: AppleScript `do javascript` on macOS,
+  COM `DoJavaScript` on Windows (`do script` / `DoScript` for InDesign), both running ExtendScript. Nothing inside the app bundles or Adobe folders is installed or modified.
 - Full UTF-8, including Nepali (Devanagari) text, which is set with Illustrator's World-Ready composer automatically.
 
 ## Setup
@@ -96,8 +104,8 @@ Photoshop:
 
 ### Windows
 
-Windows support is new. The connection to the apps has been checked on Windows 11 with Illustrator 30.1 and
-Photoshop 27.0; the full live test suites have not been run there yet.
+Windows support is new. On Windows 11 the full live test suite passes with Illustrator 30.1. Photoshop 27.0
+has only had its connection checked, and the InDesign tools have not been run in InDesign yet.
 
 Requirements: Windows 10 or 11, the 2026 apps, and Node 20 or newer. Windows PowerShell 5.1, which the server uses,
 comes with Windows. Run Claude and the Adobe apps as the same normal user: Windows blocks the connection when only
@@ -125,7 +133,7 @@ File paths in tool calls are Windows paths: `C:\Designs\post.png`, `C:/Designs/p
 
 ### The macOS Automation prompt
 
-The first time the server talks to Illustrator (and again for Photoshop), macOS asks:
+The first time the server talks to Illustrator (and again for Photoshop and InDesign), macOS asks:
 **"<app>" wants access to control "Adobe Illustrator.app".** Click **Allow**. The `<app>` is whatever launched the
 server: **Claude** for the desktop app, or your terminal (Terminal, iTerm, Ghostty, VS Code…) for Claude Code.
 
@@ -147,10 +155,11 @@ Other errors you might see:
 | --- | --- | --- |
 | `AI_APP` | `com.adobe.illustrator` (macOS), `Illustrator.Application` (Windows) | Illustrator to target: a bundle id or app name on macOS, a COM name on Windows |
 | `PS_APP` | `com.adobe.Photoshop` (macOS), `Photoshop.Application` (Windows) | The same for Photoshop |
+| `ID_APP` | `com.adobe.InDesign` (macOS), `InDesign.Application` (Windows) | The same for InDesign |
 | `ADOBE_MCP_TIMEOUT` | `600` | Seconds per call before giving up |
 | `ADOBE_MCP_DEBUG` | unset | `1` = verbose logging on stderr |
 | `ADOBE_MCP_KEEP_TMP` | unset | `1` = keep the generated `.jsx` files in `$TMPDIR/adobe-mcp` |
-| `ADOBE_MCP_ALLOW_RUN_SCRIPT` | `1` | `0` = hide `ai_run_script` and `ps_run_script`, so Claude can only use the typed tools |
+| `ADOBE_MCP_ALLOW_RUN_SCRIPT` | `1` | `0` = hide `ai_run_script`, `ps_run_script` and `id_run_script`, so Claude can only use the typed tools |
 
 Pass them in the desktop config as `"env": { "ADOBE_MCP_DEBUG": "1" }`, or with `-e KEY=value` on `claude mcp add`.
 
@@ -317,6 +326,30 @@ Notes:
   images Photoshop itself can take minutes before giving up.
 - `ps_canvas` is a single Photoshop operation (its history step has Photoshop's own name, e.g. "Canvas Size").
 
+## InDesign
+
+For newsletters, brochures, magazines and books. **New: these tools have not yet been run in a real InDesign, on Windows
+or macOS.** Positions and sizes are **mm from the top-left of the page, y down**; type sizes and strokes are pt. Pages are
+counted from 1. Colours are `"#RRGGBB"`, `"cmyk(c,m,y,k)"` or `"swatch:Name"`; pure black becomes 100% K.
+
+| Tool | What it does |
+| --- | --- |
+| `id_status` / `id_get_document_info` | Open documents; pages, items, styles, and problems such as text that does not fit or missing images and fonts. |
+| `id_new_document` / `id_open` / `id_close` / `id_save` | Create (size, pages, facing pages, margins, columns, bleed), open or switch, close, save `.indd`. |
+| `id_page` / `id_page_numbers` | Add, delete, duplicate or move pages; automatic page numbers on the parent pages. |
+| `id_list_fonts` | Find PostScript font names (search "devanagari" for Nepali). |
+| `id_style` | Create, change or list paragraph and character styles. |
+| `id_add_text` / `id_set_text` / `id_link_frames` | Text frames with styles and styled parts; flow long text onto new pages; link frames. |
+| `id_add_table` | Table with header rows, column widths and a header colour. |
+| `id_add_shape` / `id_place_image` | Rectangles, ellipses, lines; images and PDFs in frames, with text wrap. |
+| `id_set_item` | Move, resize, rotate, recolour, refit, arrange, lock, duplicate, delete. |
+| `id_preview` / `id_export` | See a page as an image; export a page as PNG/JPG. |
+| `id_export_pdf` | PDF with an Adobe preset, chosen pages, bleed and crop marks. |
+| `id_undo` / `id_run_script` | Undo the last N calls; raw ExtendScript (points, dialogs off). |
+
+Typical flow: `id_status` → `id_new_document` → `id_style` → `id_add_text`, `id_place_image`, `id_add_table` → `id_preview`
+each page → fix → `id_save` and `id_export_pdf`.
+
 ## Production behaviour
 
 - **Timeouts:** each call is limited to `ADOBE_MCP_TIMEOUT` seconds; quick read-only tools (`ai_status`,
@@ -412,6 +445,7 @@ Another app is added the same way: a `jsx/<app>*.jsx` runtime and a `src/apps/<a
 | `npm run test:coverage` | no | Same, with coverage |
 | `npm run test:live` | Illustrator | Every `ai_*` tool through the real server over stdio |
 | `npm run test:live:ps` | Photoshop | Every `ps_*` tool; set `PS_LIVE_SUBJECT_PHOTO` to a photo of a person, animal or object to include Remove Background |
+| `npm run test:live:id` | InDesign | Every `id_*` tool, in its own document |
 | `npm run demo` | yes | End-to-end admission post + story export |
 
 ## License

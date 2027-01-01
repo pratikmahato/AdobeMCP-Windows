@@ -7,5 +7,5 @@ import { runFakeHost } from './fake-host.mjs';
 
 runFakeHost((argv) => {
   const script = argv.filter((a, i) => argv[i - 1] === '-e').join('\n');
-  return /do javascript ".*" with arguments \{item 1 of argv\}/.test(script) ? null : 'fake-osascript: unexpected AppleScript';
+  return /(?<!InDesign" to )do javascript ".*" with arguments \{item 1 of argv\}|InDesign" to do script ".*" language javascript with arguments \{item 1 of argv\}/.test(script) ? null : 'fake-osascript: unexpected AppleScript';
 });
