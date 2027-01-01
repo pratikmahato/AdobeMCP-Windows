@@ -19,13 +19,13 @@
     "windows",
     "design-automation"
   ],
-  "homepage": "https://github.com/mk-manishkandel/AdobeMCP#readme",
+  "homepage": "https://github.com/pratikmahato/AdobeMCP-Windows#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mk-manishkandel/AdobeMCP.git"
+    "url": "git+https://github.com/pratikmahato/AdobeMCP-Windows.git"
   },
   "bugs": {
-    "url": "https://github.com/mk-manishkandel/AdobeMCP/issues"
+    "url": "https://github.com/pratikmahato/AdobeMCP-Windows/issues"
   },
   "license": "MIT",
   "author": "mk-manishkandel",

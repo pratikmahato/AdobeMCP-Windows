@@ -449,6 +449,11 @@ Another app is added the same way: a `jsx/<app>*.jsx` runtime and a `src/apps/<a
 | `npm run demo` | yes | End-to-end admission post + story export |
 | `npm run demo:id` | InDesign | Builds a four-page English and Nepali newsletter and its PDFs |
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to send a change and [SECURITY.md](SECURITY.md) for security
+problems and advice on the `*_run_script` tools.
+
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Based on [AdobeMCP](https://github.com/mk-manishkandel/AdobeMCP) by mk-manishkandel.
