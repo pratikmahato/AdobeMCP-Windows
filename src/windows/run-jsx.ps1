@@ -60,7 +60,8 @@ try {
     $callArgs = New-Object 'object[]' 3
     $callArgs[0] = $Loader.PSObject.BaseObject
     $callArgs[1] = [int]1246973031
-    $callArgs[2] = $scriptArgs
+    # Unwrapped: InDesign reads PowerShell's own wrapper around the array as "nothing".
+    $callArgs[2] = $scriptArgs.PSObject.BaseObject
     $invoke = [Reflection.BindingFlags]::InvokeMethod
     $result = Invoke-WhenReady { [__ComObject].InvokeMember('DoScript', $invoke, $null, $app, $callArgs) }
   } else {
