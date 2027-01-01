@@ -42,8 +42,9 @@ test('protocol errors', async () => {
   assert.equal((await handler({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: {} })).error.code, -32602);
 });
 
-test('server speaks MCP over stdio end-to-end', async () => {
+test('server speaks MCP over stdio end-to-end', async (t) => {
   const srv = startServer();
+  t.after(() => srv.child.kill());
   const init = await srv.request(1, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } });
   assert.equal(init.result.serverInfo.name, 'adobe-mcp');
   assert.match(init.result.instructions, /TOP-LEFT/);
@@ -78,11 +79,15 @@ test('server speaks MCP over stdio end-to-end', async () => {
   assert.match(srv.getStderr(), new RegExp(`ready: ${ALL_TOOL_COUNT} tools`));
 });
 
-test('server reports bridge failures as tool errors, not crashes', async () => {
-  const srv = startServer({ FAKE_OSA_STDERR: 'execution error: Not authorized to send Apple events to Adobe Illustrator. (-1743)' });
+test('server reports bridge failures as tool errors, not crashes', async (t) => {
+  const [stderr, help] = process.platform === 'win32'
+    ? ['ADOBE_MCP_COM_ERROR connect 0x80080005 Server execution failed', /Run as administrator/]
+    : ['execution error: Not authorized to send Apple events to Adobe Illustrator. (-1743)', /System Settings → Privacy & Security → Automation/];
+  const srv = startServer({ FAKE_OSA_STDERR: stderr });
+  t.after(() => srv.child.kill());
   await srv.request(1, 'initialize', { protocolVersion: '2025-06-18' });
   const res = await srv.request(2, 'tools/call', { name: 'ai_status', arguments: {} });
   assert.equal(res.result.isError, true);
-  assert.match(res.result.content[0].text, /System Settings → Privacy & Security → Automation/);
+  assert.match(res.result.content[0].text, help);
   assert.equal(await srv.close(), 0);
 });

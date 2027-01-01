@@ -75,7 +75,7 @@ test('bad ps_ arguments are rejected before reaching Photoshop', () => {
 });
 
 test('Photoshop app targets PS_APP and can hide ps_run_script', () => {
-  assert.equal(photoshopApp({}).target, 'com.adobe.Photoshop');
+  assert.equal(photoshopApp({}, 'darwin').target, 'com.adobe.Photoshop');
   assert.equal(photoshopApp({ PS_APP: 'com.adobe.Photoshop.beta' }).target, 'com.adobe.Photoshop.beta');
   const names = photoshopApp({ ADOBE_MCP_ALLOW_RUN_SCRIPT: 'false' }).tools.map((t) => t.name);
   assert.ok(!names.includes('ps_run_script'));
