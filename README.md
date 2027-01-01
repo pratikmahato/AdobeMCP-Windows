@@ -1,15 +1,17 @@
-# adobe-mcp
+# AdobeMCP for Windows and macOS
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Node ≥ 20](https://img.shields.io/badge/node-%E2%89%A520-339933)
-![macOS](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)
+![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)
 ![Illustrator 2026](https://img.shields.io/badge/Adobe%20Illustrator-2026-FF9A00)
 ![Photoshop 2026](https://img.shields.io/badge/Adobe%20Photoshop-2026-31A8FF)
 ![InDesign 2026](https://img.shields.io/badge/Adobe%20InDesign-2026-FF3366)
 
 A local, zero-dependency [MCP](https://modelcontextprotocol.io) server that lets Claude drive **Adobe Illustrator 2026**,
-**Adobe Photoshop 2026** and **Adobe InDesign 2026** on macOS and Windows: build social posts, posters and banners, fill templates, edit photos, make size
-variants, look at the result, and export.
+**Adobe Photoshop 2026** and **Adobe InDesign 2026** on macOS and Windows: build social posts, posters, banners and
+newsletters, fill templates, edit photos, make size variants, look at the result, and export.
+
+Ask Claude something like: *"Make a 1080 × 1080 admission post in Illustrator with my logo, and export it as PNG."*
 
 **74 tools**: 29 for Illustrator (`ai_*`), 23 for Photoshop (`ps_*`) and 22 for InDesign (`id_*`).
 
@@ -50,7 +52,59 @@ InDesign:
   COM `DoJavaScript` on Windows (`do script` / `DoScript` for InDesign), both running ExtendScript. Nothing inside the app bundles or Adobe folders is installed or modified.
 - Full UTF-8, including Nepali (Devanagari) text, which is set with Illustrator's World-Ready composer automatically.
 
-## Setup
+## Get the code
+
+You need [Node.js](https://nodejs.org) 20 or newer and at least one of the three Adobe apps. There is nothing to
+install with npm.
+
+```bash
+git clone https://github.com/pratikmahato/AdobeMCP-Windows.git
+```
+
+Without git, use **Code → Download ZIP** on the GitHub page and unzip it into a folder you will keep. Then follow
+[Windows](#windows) or [macOS](#macos).
+
+**Before you start:** the server runs on your computer with your permissions, and the `*_run_script` tools can run any
+script inside the Adobe apps. Keep Claude's approval prompts on for them, or hide them with
+`ADOBE_MCP_ALLOW_RUN_SCRIPT=0`. See [SECURITY.md](SECURITY.md).
+
+## Windows
+
+Windows support is new. On Windows 11 the full live test suite passes with Illustrator 30.1 and InDesign 21.4.
+Photoshop 27.0 has only had its connection checked: on our one test computer Photoshop closes by itself after a few minutes, also without
+this server, so the full test has not been run there.
+
+Requirements: Windows 10 or 11, the 2026 apps, and Node 20 or newer. Windows PowerShell 5.1, which the server uses,
+comes with Windows. Run Claude and the Adobe apps as the same normal user: Windows blocks the connection when only
+one of them was started with *Run as administrator*.
+
+For Claude Code:
+
+```powershell
+claude mcp add adobe -- "C:\Program Files\nodejs\node.exe" C:\path\to\AdobeMCP-Windows\server.mjs
+```
+
+For the Claude desktop app, open *Settings → Developer → Edit Config* and write each backslash twice:
+
+```json
+{
+  "mcpServers": {
+    "adobe": {
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": ["C:\\path\\to\\AdobeMCP-Windows\\server.mjs"]
+    }
+  }
+}
+```
+
+Merge the entry with any servers already there, then quit Claude fully, from its tray icon too, and open it again. If
+your change has no effect, Claude may have been installed from a Windows app package and keep its settings elsewhere:
+look for `claude_desktop_config.json` under `%LOCALAPPDATA%\Claude-Data`.
+
+File paths in tool calls are Windows paths: `C:\Designs\post.png`, `C:/Designs/post.png`, `\\server\share\post.png` or
+`~\Desktop\post.png`. The QR Code panel installer below is still macOS only.
+
+## macOS
 
 1. **Requirements:** macOS, Adobe Illustrator 2026 installed (`/Applications/Adobe Illustrator 2026`), and Node.
    MCP clients do not load your shell `PATH`, so the commands below use absolute paths. Replace
@@ -102,35 +156,6 @@ InDesign:
    `out/admission-story.png` and `out/admission-2026.ai`. Use your own images with
    `npm run demo -- --photo /abs/campus.jpg --logo /abs/logo.svg`.
 
-### Windows
-
-Windows support is new. On Windows 11 the full live test suite passes with Illustrator 30.1 and InDesign 21.4.
-Photoshop 27.0 has only had its connection checked.
-
-Requirements: Windows 10 or 11, the 2026 apps, and Node 20 or newer. Windows PowerShell 5.1, which the server uses,
-comes with Windows. Run Claude and the Adobe apps as the same normal user: Windows blocks the connection when only
-one of them was started with *Run as administrator*.
-
-```powershell
-claude mcp add adobe -- "C:\Program Files\nodejs\node.exe" C:\path\to\AdobeMCP-Windows\server.mjs
-```
-
-For the Claude desktop app, open *Settings → Developer → Edit Config* and write each backslash twice:
-
-```json
-{
-  "mcpServers": {
-    "adobe": {
-      "command": "C:\\Program Files\\nodejs\\node.exe",
-      "args": ["C:\\path\\to\\AdobeMCP-Windows\\server.mjs"]
-    }
-  }
-}
-```
-
-File paths in tool calls are Windows paths: `C:\Designs\post.png`, `C:/Designs/post.png`, `\\server\share\post.png` or
-`~\Desktop\post.png`. The QR Code panel installer below is still macOS only.
-
 ### The macOS Automation prompt
 
 The first time the server talks to Illustrator (and again for Photoshop and InDesign), macOS asks:
@@ -149,7 +174,7 @@ Other errors you might see:
 | Timed out (`-1712`) | A call took longer than `ADOBE_MCP_TIMEOUT`. The script may still be running inside Illustrator. |
 | Illustrator quit (`-600` / `-609`) | Illustrator crashed or was closed during a call. Call again; it relaunches. |
 
-### Environment variables
+## Environment variables
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -456,4 +481,11 @@ problems and advice on the `*_run_script` tools.
 
 ## License
 
-[MIT](LICENSE). Based on [AdobeMCP](https://github.com/mk-manishkandel/AdobeMCP) by mk-manishkandel.
+[MIT](LICENSE): you may use, change and share this, also commercially, as long as you keep the copyright and licence
+text. It comes without any warranty.
+
+Based on [AdobeMCP](https://github.com/mk-manishkandel/AdobeMCP) by mk-manishkandel, which brought Illustrator and
+Photoshop to Claude on macOS. Windows and InDesign support were added here.
+
+This is an independent project. It is not made or endorsed by Adobe or Anthropic. Adobe, Illustrator, Photoshop and
+InDesign are trademarks of Adobe.
