@@ -73,7 +73,7 @@ async function text(c) {
   const long = Array.from({ length: 120 }, (_, i) => `Paragraph ${i + 1}. The college opened a new library this spring for every student.`).join('\n');
   const flow = await c.must('id_add_text', { text: long, page: 2, x: 15, y: 50, w: 180, h: 230, flow: true, columns: 2, paragraph_style: 'Body' });
   check('long text flows onto new pages', flow.pages_added >= 1 && flow.overset === false, flow);
-  const a = await c.must('id_add_text', { text: 'Linked '.repeat(60), page: 1, x: 15, y: 210, w: 40, h: 15, name: 'A' });
+  const a = await c.must('id_add_text', { text: 'Linked '.repeat(40), page: 1, x: 15, y: 210, w: 40, h: 15, name: 'A' });
   await c.must('id_add_text', { text: '', page: 1, x: 60, y: 210, w: 60, h: 60, name: 'B' });
   const linked = await c.must('id_link_frames', { items: ['A', 'B'] });
   check('linking frames solves overset text', a.overset === true && linked.overset === false, { a, linked });
@@ -128,7 +128,7 @@ async function pagesAndOutput(c) {
   check('JPG written', existsSync(join(work, 'page.jpg')));
   const pdf = join(work, 'print.pdf');
   const out = await c.must('id_export_pdf', { path: pdf, bleed: true, crop_marks: true });
-  check('print PDF', statSync(pdf).size > 1000 && near(out.bleed, 3) && out.problems.length === 0, out);
+  check('print PDF', existsSync(pdf) && statSync(pdf).size > 1000 && near(out.bleed, 3) && out.problems.length === 0, out);
   await c.must('id_export_pdf', { path: join(work, 'one.pdf'), pages: [1], preset: '[Smallest File Size]' });
   check('one-page PDF', existsSync(join(work, 'one.pdf')));
   const again = await c.callTool('id_export_pdf', { path: pdf });

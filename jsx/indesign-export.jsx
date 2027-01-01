@@ -94,7 +94,6 @@ function id_export_pdf(a) {
   var preset = __pdfPreset(a.preset).duplicate();
   try {
     preset.cropMarks = a.crop_marks;
-    preset.viewPDF = false;
     preset.useDocumentBleedWithPDF = a.bleed;
     if (!a.bleed) { preset.bleedTop = 0; preset.bleedBottom = 0; preset.bleedInside = 0; preset.bleedOutside = 0; }
     __ensureParentFolder(file);
