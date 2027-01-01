@@ -82,9 +82,9 @@ test('Photoshop app targets PS_APP and can hide ps_run_script', () => {
   assert.ok(names.includes('ps_status'));
 });
 
-test('both apps load together and every tool routes to its own app', () => {
+test('all apps load together and every tool routes to its own app', () => {
   const apps = loadApps({});
-  assert.deepEqual(apps.map((a) => a.id), ['illustrator', 'photoshop']);
+  assert.deepEqual(apps.map((a) => a.id), ['illustrator', 'photoshop', 'indesign']);
   const index = indexTools(apps);
   assert.equal(index.get('ps_add_text').app.id, 'photoshop');
   assert.equal(index.get('ai_add_text').app.id, 'illustrator');

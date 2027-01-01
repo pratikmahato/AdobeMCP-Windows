@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+Adobe InDesign support: 22 `id_*` tools for newsletters, brochures and other multi-page print work.
+
+- Documents: `id_status`, `id_get_document_info`, `id_new_document`, `id_open`, `id_close`, `id_save`, `id_page`,
+  `id_page_numbers`, `id_list_fonts`, `id_undo`.
+- Content: `id_add_text` (can flow onto new pages), `id_set_text`, `id_link_frames`, `id_style`, `id_add_table`,
+  `id_add_shape`, `id_place_image`, `id_set_item`.
+- Output: `id_preview`, `id_export` (PNG/JPG), `id_export_pdf` (presets, bleed, crop marks), `id_run_script`.
+- Positions are mm from the page's top-left. Every `id_*` call that changes a document is one undo step, and a call that
+  fails halfway is undone. New `ID_APP` variable and `npm run test:live:id`.
+- The live suite passes in InDesign 21.4 on Windows 11. Not yet tried on macOS.
+
 Windows support for the existing Illustrator and Photoshop tools.
 
 - On Windows the bridge runs scripts through COM, started by `src/windows/run-jsx.ps1` in Windows PowerShell 5.1.

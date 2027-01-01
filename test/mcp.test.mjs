@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createMcpHandler } from '../src/mcp.mjs';
 import { ILLUSTRATOR_TOOLS } from '../src/apps/illustrator/index.mjs';
+import { INDESIGN_TOOLS } from '../src/apps/indesign/index.mjs';
 import { PHOTOSHOP_TOOLS } from '../src/apps/photoshop/index.mjs';
 import { startServer } from './server-harness.mjs';
 
-const ALL_TOOL_COUNT = ILLUSTRATOR_TOOLS.length + PHOTOSHOP_TOOLS.length;
+const ALL_TOOL_COUNT = ILLUSTRATOR_TOOLS.length + PHOTOSHOP_TOOLS.length + INDESIGN_TOOLS.length;
 
 const tools = [{ name: 't1', description: 'd', inputSchema: { type: 'object' } }];
 const handler = createMcpHandler({
@@ -54,7 +55,7 @@ test('server speaks MCP over stdio end-to-end', async (t) => {
   const names = list.result.tools.map((t) => t.name);
   assert.ok(names.includes('ai_status') && names.includes('ai_run_script'));
   assert.ok(names.includes('ps_status') && names.includes('ps_preview'));
-  assert.ok(names.every((n) => n.startsWith('ai_') || n.startsWith('ps_')));
+  assert.ok(names.every((n) => /^(ai|ps|id)_/.test(n)));
   assert.equal(names.length, ALL_TOOL_COUNT);
 
   const status = await srv.request(3, 'tools/call', { name: 'ai_status', arguments: {} });

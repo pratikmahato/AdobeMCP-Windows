@@ -8,6 +8,7 @@ param(
   [Parameter(Mandatory = $true)][string]$ProgId,
   [Parameter(Mandatory = $true)][string]$Loader,
   [Parameter(Mandatory = $true)][string]$ScriptPath,
+  [ValidateSet('DoJavaScript', 'DoScript')][string]$Method = 'DoJavaScript',
   [ValidateRange(0, 600)][int]$BusySeconds = 20
 )
 $ErrorActionPreference = 'Stop'
@@ -53,8 +54,20 @@ try {
   # The apps only accept a real object[] holding a plain .NET string.
   $scriptArgs = New-Object 'object[]' 1
   $scriptArgs[0] = $ScriptPath.PSObject.BaseObject
-  # 1 = never show the ExtendScript debugger.
-  $result = Invoke-WhenReady { $app.DoJavaScript($Loader, $scriptArgs, 1) }
+  if ($Method -eq 'DoScript') {
+    # InDesign. Called by reflection because PowerShell's own call hides script errors behind a
+    # NullReferenceException. 1246973031 = ScriptLanguage.JAVASCRIPT.
+    $callArgs = New-Object 'object[]' 3
+    $callArgs[0] = $Loader.PSObject.BaseObject
+    $callArgs[1] = [int]1246973031
+    # Unwrapped: InDesign reads PowerShell's own wrapper around the array as "nothing".
+    $callArgs[2] = $scriptArgs.PSObject.BaseObject
+    $invoke = [Reflection.BindingFlags]::InvokeMethod
+    $result = Invoke-WhenReady { [__ComObject].InvokeMember('DoScript', $invoke, $null, $app, $callArgs) }
+  } else {
+    # Illustrator and Photoshop. 1 = never show the ExtendScript debugger.
+    $result = Invoke-WhenReady { $app.DoJavaScript($Loader, $scriptArgs, 1) }
+  }
 } catch { Stop-WithError 'run' $_.Exception }
 
 Write-Utf8 ([Console]::OpenStandardOutput()) ([string]$result)

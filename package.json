@@ -2,7 +2,7 @@
   "name": "adobe-mcp",
   "version": "1.2.0",
   "private": true,
-  "description": "Local, zero-dependency MCP server that lets Claude design in Adobe Illustrator and Photoshop on macOS and Windows: text, shapes, gradients, effects, layers, layer styles, adjustments, filters, background removal and export.",
+  "description": "Local, zero-dependency MCP server that lets Claude design in Adobe Illustrator, Photoshop and InDesign on macOS and Windows: text, shapes, gradients, effects, layers, layer styles, adjustments, filters, background removal, multi-page layout, print PDF and export.",
   "keywords": [
     "mcp",
     "model-context-protocol",
@@ -11,6 +11,8 @@
     "illustrator",
     "adobe-photoshop",
     "photoshop",
+    "adobe-indesign",
+    "indesign",
     "extendscript",
     "applescript",
     "macos",
@@ -42,6 +44,7 @@
     "test:coverage": "node --test --experimental-test-coverage \"test/**/*.test.mjs\"",
     "test:live": "node test/live/live.mjs",
     "test:live:ps": "node test/live/live-photoshop.mjs",
+    "test:live:id": "node test/live/live-indesign.mjs",
     "build:qr-plugin": "node scripts/build-qr-plugin.mjs",
     "install:qr-panel": "node scripts/install-qr-panel.mjs",
     "demo": "node scripts/demo-admission.mjs"
