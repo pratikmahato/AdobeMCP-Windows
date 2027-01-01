@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { INDESIGN_JSX_FILES, INDESIGN_TOOLS, indesignApp } from '../src/apps/indesign/index.mjs';
 import { createBridge } from '../src/bridge.mjs';
@@ -65,9 +65,10 @@ for (const platform of ['win32', 'darwin']) {
   test(`InDesign scripts are started with its own command on ${platform}`, async () => {
     const tmpDir = mkdtempSync(join(tmpdir(), 'adobe-mcp-id-'));
     try {
+      copyFileSync(join(JSX_DIR, 'common.jsx'), join(tmpDir, 'common.jsx'));
       writeFileSync(join(tmpDir, 'hello.jsx'), 'function id_hello(a) { return { got: a.text }; }');
-      const bridge = createBridge({ jsxDir: JSX_DIR, platform, powershell: FAKE_POWERSHELL, osascript: FAKE_OSASCRIPT, tmpDir });
-      const app = { ...indesignApp({}, platform), jsxFiles: [relative(JSX_DIR, join(tmpDir, 'hello.jsx'))] };
+      const bridge = createBridge({ jsxDir: tmpDir, platform, powershell: FAKE_POWERSHELL, osascript: FAKE_OSASCRIPT, tmpDir });
+      const app = { ...indesignApp({}, platform), jsxFiles: ['hello.jsx'] };
       assert.deepEqual(await bridge.call(app, 'id_hello', { text: 'नमस्ते' }), { got: 'नमस्ते' });
     } finally {
       rmSync(tmpDir, { recursive: true, force: true });
