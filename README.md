@@ -196,7 +196,10 @@ Save and select *Restart*. Codex CLI shares the same configuration, which you ca
 [mcp_servers.adobe]
 command = 'C:\Program Files\nodejs\node.exe'
 args = ['C:\path\to\AdobeMCP-Windows\server.mjs']
+tool_timeout_sec = 600
 ```
+
+Codex stops a tool call after 60 seconds unless `tool_timeout_sec` is set, which can be too short for large files.
 
 **Google Antigravity** ([documentation](https://antigravity.google/docs/mcp/)): add the same `mcpServers` entry as for
 the Claude desktop app to `~/.gemini/config/mcp_config.json`. In the app, *Plugins → Installed → Copy Config File Path*
