@@ -17,9 +17,12 @@ Adobe InDesign support: 22 `id_*` tools for newsletters, brochures and other mul
 
 Windows support for the existing Illustrator and Photoshop tools.
 
+- The live suites pass in Illustrator 30.1 and Photoshop 28.0 (2027) on Windows 11.
 - On Windows the bridge runs scripts through COM, started by `src/windows/run-jsx.ps1` in Windows PowerShell 5.1.
 - File arguments accept Windows drive, network and `~\` paths when the server runs on Windows.
 - Windows error messages for a missing, busy or closed app, and for apps running as administrator.
+- The message for a failed start (`0x80080005`) also says to look for an open dialog in the app, and a general
+  Photoshop error (`0x80042260`) says that Photoshop may still be busy with an earlier command.
 - `AI_APP` / `PS_APP` take COM names on Windows. New `ADOBE_MCP_POWERSHELL` variable.
 - An Illustrator document that was never saved no longer reports a made-up path on Windows, so saving it without a
   path gives a clear error instead of aiming at the Windows system folder.
