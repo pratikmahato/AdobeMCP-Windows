@@ -11,7 +11,38 @@ A local, zero-dependency [MCP](https://modelcontextprotocol.io) server that lets
 **Adobe Photoshop 2026** and **Adobe InDesign 2026** on macOS and Windows: build social posts, posters, banners and
 newsletters, fill templates, edit photos, make size variants, look at the result, and export.
 
+![A poster with layered mountains, a glowing sun and the title Mountain Music Night in English and Nepali](docs/example-illustrator.png)
+
+*Claude made this sample poster in Illustrator 2026 on Windows, using only this server's tools. In Illustrator it is
+live text and vector shapes, so you can keep editing it. The event is made up.*
+
 Ask Claude something like: *"Make a 1080 × 1080 admission post in Illustrator with my logo, and export it as PNG."*
+
+## Quick start
+
+You need [Node.js](https://nodejs.org) 20 or newer, [Claude Code](https://claude.com/claude-code) or the Claude desktop
+app, and Illustrator, Photoshop or InDesign. There is nothing to install with npm.
+
+1. Get the code:
+
+   ```bash
+   git clone https://github.com/pratikmahato/AdobeMCP-Windows.git
+   ```
+
+2. Connect it to Claude Code, using the folder you cloned into. On Windows:
+
+   ```powershell
+   claude mcp add adobe -- "C:\Program Files\nodejs\node.exe" C:\path\to\AdobeMCP-Windows\server.mjs
+   ```
+
+   On a Mac, or for the Claude desktop app, follow [macOS](#macos) or [Windows](#windows) below.
+3. Ask Claude: *"Check that Illustrator is connected."*
+
+Claude can then work in your open documents, so read **Before you start** under [Get the code](#get-the-code) first.
+
+If this saves you time, a star helps other designers find it.
+
+## What it can do
 
 **74 tools**: 29 for Illustrator (`ai_*`), 23 for Photoshop (`ps_*`) and 22 for InDesign (`id_*`).
 
