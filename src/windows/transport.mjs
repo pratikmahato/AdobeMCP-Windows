@@ -14,7 +14,8 @@ const COM_ERROR_RE = /ADOBE_MCP_COM_ERROR (connect|run) 0x([0-9A-F]{8}) ?([\s\S]
 const NOT_REGISTERED = new Set(['80040154', '800401F3']);
 const BUSY = new Set(['80010001', '8001010A']);
 const DISCONNECTED = new Set(['800706BA', '800706BE', '80010108', '80010007', '800401FD']);
-const ACCESS = new Set(['80070005', '80080005', '800702E4']);
+const START_FAILED = '80080005';
+const ACCESS = new Set(['80070005', START_FAILED, '800702E4']);
 
 /** Windows PowerShell 5.1, which every supported Windows has; full path so PATH cannot redirect it. */
 export function defaultPowershell(env = process.env) {
@@ -71,9 +72,13 @@ export function classifyComError({ stderr = '', killed = false, code } = {}, { a
     return new BridgeError(ErrorCodes.APP_QUIT, `${appLabel} quit or crashed during the call. Reopen it and retry.`);
   }
   if (stage === 'connect' && ACCESS.has(hresult)) {
+  // Also what Windows returns when the app starts but a startup dialog keeps it from becoming ready.
+  const startupHint = hresult === START_FAILED
+    ? `If ${appLabel} is open or opening, close any dialog in it, such as a graphics or sign-in message, leave it open and retry. `
+    : '';
     return new BridgeError(
       ErrorCodes.PERMISSION_DENIED,
-      `Windows did not let this server connect to ${appLabel} (0x${hresult}). Run Claude and ${appLabel} the same way: ` +
+      `Windows did not let this server connect to ${appLabel} (0x${hresult}). ${startupHint}Run Claude and ${appLabel} the same way: ` +
         'if one of them was started with "Run as administrator", close it and open it normally.',
     );
   }

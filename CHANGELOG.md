@@ -21,6 +21,7 @@ Windows support for the existing Illustrator and Photoshop tools.
 - On Windows the bridge runs scripts through COM, started by `src/windows/run-jsx.ps1` in Windows PowerShell 5.1.
 - File arguments accept Windows drive, network and `~\` paths when the server runs on Windows.
 - Windows error messages for a missing, busy or closed app, and for apps running as administrator.
+- The message for a failed start (`0x80080005`) also says to look for an open dialog in the app.
 - `AI_APP` / `PS_APP` take COM names on Windows. New `ADOBE_MCP_POWERSHELL` variable.
 - An Illustrator document that was never saved no longer reports a made-up path on Windows, so saving it without a
   path gives a clear error instead of aiming at the Windows system folder.

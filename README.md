@@ -77,6 +77,9 @@ InDesign 21.4. Remove Background (`ps_cutout`) was skipped in the Photoshop run,
 If Photoshop 27.0 closes by itself after about five minutes, update it: that happened on our test computer, also without
 this server, and Photoshop 2027 does not do it there.
 
+If Photoshop shows a graphics warning when it starts, close it before you ask Claude to use Photoshop: an open dialog
+blocks the connection. We saw this warning over Remote Desktop.
+
 Requirements: Windows 10 or 11, the 2026 apps (or Photoshop 2027), and Node 20 or newer. Windows PowerShell 5.1, which the server uses,
 comes with Windows. Run Claude and the Adobe apps as the same normal user: Windows blocks the connection when only
 one of them was started with *Run as administrator*.
