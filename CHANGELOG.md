@@ -17,6 +17,7 @@ Adobe InDesign support: 22 `id_*` tools for newsletters, brochures and other mul
 
 Windows support for the existing Illustrator and Photoshop tools.
 
+- The live suites pass in Illustrator 30.1 and Photoshop 28.0 (2027) on Windows 11; `ps_cutout` was not covered.
 - On Windows the bridge runs scripts through COM, started by `src/windows/run-jsx.ps1` in Windows PowerShell 5.1.
 - File arguments accept Windows drive, network and `~\` paths when the server runs on Windows.
 - Windows error messages for a missing, busy or closed app, and for apps running as administrator.

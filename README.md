@@ -71,11 +71,13 @@ script inside the Adobe apps. Keep Claude's approval prompts on for them, or hid
 
 ## Windows
 
-Windows support is new. On Windows 11 the full live test suite passes with Illustrator 30.1 and InDesign 21.4.
-Photoshop 27.0 has only had its connection checked: on our one test computer Photoshop closes by itself after a few minutes, also without
-this server, so the full test has not been run there.
+Windows support is new. On Windows 11 the full live test suites pass with Illustrator 30.1, Photoshop 28.0 (2027) and
+InDesign 21.4. Remove Background (`ps_cutout`) was skipped in the Photoshop run, because it needs a photo with a real subject.
 
-Requirements: Windows 10 or 11, the 2026 apps, and Node 20 or newer. Windows PowerShell 5.1, which the server uses,
+If Photoshop 27.0 closes by itself after about five minutes, update it: that happened on our test computer, also without
+this server, and Photoshop 2027 does not do it there.
+
+Requirements: Windows 10 or 11, the 2026 apps (or Photoshop 2027), and Node 20 or newer. Windows PowerShell 5.1, which the server uses,
 comes with Windows. Run Claude and the Adobe apps as the same normal user: Windows blocks the connection when only
 one of them was started with *Run as administrator*.
 
