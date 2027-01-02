@@ -62,6 +62,7 @@ test('classifyComError explains the common COM failures', () => {
     ['connect 0x80070005 Access is denied.', ErrorCodes.PERMISSION_DENIED, /\(0x80070005\)\. Run Claude/],
     ['run 0x80010001 Call was rejected by callee.', ErrorCodes.APP_BUSY, /open dialog/],
     ['run 0x800706BA The RPC server is unavailable.', ErrorCodes.APP_QUIT, /quit or crashed/],
+    ['run 0x80042260 General Photoshop error occurred.', ErrorCodes.COM_FAILED, /General Photoshop error.*earlier command/],
     ['run 0x80041389 Error 54: boom', ErrorCodes.COM_FAILED, /0x80041389.*boom/],
   ];
   for (const [text, code, re] of cases) {

@@ -72,13 +72,16 @@ script inside the Adobe apps. Keep Claude's approval prompts on for them, or hid
 ## Windows
 
 Windows support is new. On Windows 11 the full live test suites pass with Illustrator 30.1, Photoshop 28.0 (2027) and
-InDesign 21.4. Remove Background (`ps_cutout`) was skipped in the Photoshop run, because it needs a photo with a real subject.
+InDesign 21.4.
 
 If Photoshop 27.0 closes by itself after about five minutes, update it: that happened on our test computer, also without
 this server, and Photoshop 2027 does not do it there.
 
 If Photoshop shows a graphics warning when it starts, close it before you ask Claude to use Photoshop: an open dialog
 blocks the connection. We saw this warning over Remote Desktop.
+
+Once in five tries, Photoshop 2027 refused every command for a while after Remove Background (`0x80042260`), and then
+worked again. If that happens, close any message in Photoshop and retry, or restart it.
 
 Requirements: Windows 10 or 11, the 2026 apps (or Photoshop 2027), and Node 20 or newer. Windows PowerShell 5.1, which the server uses,
 comes with Windows. Run Claude and the Adobe apps as the same normal user: Windows blocks the connection when only

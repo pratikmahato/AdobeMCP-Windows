@@ -15,6 +15,8 @@ const NOT_REGISTERED = new Set(['80040154', '800401F3']);
 const BUSY = new Set(['80010001', '8001010A']);
 const DISCONNECTED = new Set(['800706BA', '800706BE', '80010108', '80010007', '800401FD']);
 const START_FAILED = '80080005';
+/** Photoshop's "General Photoshop error"; seen on every call for a while after a Remove Background. */
+const PHOTOSHOP_GENERAL = '80042260';
 const ACCESS = new Set(['80070005', START_FAILED, '800702E4']);
 
 /** Windows PowerShell 5.1, which every supported Windows has; full path so PATH cannot redirect it. */
@@ -82,5 +84,8 @@ export function classifyComError({ stderr = '', killed = false, code } = {}, { a
         'if one of them was started with "Run as administrator", close it and open it normally.',
     );
   }
-  return new BridgeError(ErrorCodes.COM_FAILED, `${appLabel} call failed (0x${hresult}): ${message}`);
+  const busyHint = hresult === PHOTOSHOP_GENERAL
+    ? ` If every call fails like this, ${appLabel} may still be busy with an earlier command: close any message in it, wait and retry, or restart it.`
+    : '';
+  return new BridgeError(ErrorCodes.COM_FAILED, `${appLabel} call failed (0x${hresult}): ${message}${busyHint}`);
 }
